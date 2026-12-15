@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
-## [Unreleased]
+## [0.7.3](https://github.com/shuuul/vsc-bioviewer/compare/v0.7.2...v0.7.3) (2026-12-15)
 
 - chore(deps): bump `molstar` from `^5.13.1` to `^5.14.0`; fixes `P-1` space groups written with legacy mmCIF names (the inversion is no longer lost) and UTF-8 byte counting/writing for characters outside the BMP.
 - chore(deps): refresh dev tooling — `@vscode/test-cli` 0.0.15 → 0.0.16, `oxfmt` 0.82.0 → 0.83.0, `oxlint` 1.97.0 → 1.98.0, `jsdom` 31.0.1 → 31.3.0, `ovsx` 1.4.0 → 1.5.0, `@types/node` 24.19.4 → 24.19.5, and `@types/react` 19.3.3 → 19.3.4; `npm update` also refreshes in-range transitive dependencies.
