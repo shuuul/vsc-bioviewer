@@ -9,6 +9,12 @@ interface HarnessChecks {
   mapModel?: { ccMask?: number; qScoreMean?: number; fscShells?: number; perResidueQ?: number };
   comparison?: { aligned: number; gdtTs?: number; lddtCa?: number };
   volumeStats?: { voxels: number; bins: number };
+  crystallography?: {
+    reflections: number;
+    pairs: string[];
+    mtzVolumes: number;
+    structureFactorVolumes: number;
+  };
   fit?: { backend?: string; poses?: number; cc?: number; score?: number; maxCoordError?: number };
   webgl?: boolean;
   animation?: {
@@ -58,14 +64,18 @@ suite("Studio engines in the webview", () => {
         wasmUrl: asset("molstudio", "molstudio-metrics.wasm"),
         workerUrl: asset("webview", "molstudio-metrics-worker.js"),
       },
-      vesper: {
-        wasmUrl: asset("molstudio", "molstudio-vesper.wasm"),
-        workerUrl: asset("webview", "molstudio-vesper-worker.js"),
-        cpuWorkerUrl: asset("webview", "molstudio-vesper-cpu-worker.js"),
+      flashVesper: {
+        wasmUrl: asset("molstudio", "molstudio-flashvesper.wasm"),
+        workerUrl: asset("webview", "molstudio-flashvesper-worker.js"),
+        cpuWorkerUrl: asset("webview", "molstudio-flashvesper-cpu-worker.js"),
       },
       trajectory: {
         wasmUrl: asset("molstudio", "molstudio-trajectory.wasm"),
         workerUrl: asset("webview", "molstudio-trajectory-worker.js"),
+      },
+      crystallography: {
+        wasmUrl: asset("molstudio", "molstudio-crystallography.wasm"),
+        workerUrl: asset("webview", "molstudio-crystallography-worker.js"),
       },
     };
     // Keep the CSP in sync with src/webview/bioviewer.html, plus blob/media for video frames.
@@ -146,6 +156,13 @@ window.bioviewerHarness.run(${JSON.stringify(engines)}).then((result) => {
         `volume stats: expected voxels, got ${JSON.stringify(checks.volumeStats)}`,
       );
       assert.strictEqual(checks.volumeStats?.bins, 64);
+
+      // Crystallography: the bundled wasm parses MTZ column pairs and synthesizes both
+      // 2Fo-Fc and Fo-Fc density volumes from local MTZ and SF-CIF inputs.
+      assert.strictEqual(checks.crystallography?.reflections, 4);
+      assert.deepStrictEqual(checks.crystallography?.pairs, ["2fo-fc", "fo-fc"]);
+      assert.strictEqual(checks.crystallography?.mtzVolumes, 2);
+      assert.strictEqual(checks.crystallography?.structureFactorVolumes, 2);
 
       // FlashVESPER: the rigidly moved backbone fits back onto the reference map (upstream thresholds).
       assert.ok(

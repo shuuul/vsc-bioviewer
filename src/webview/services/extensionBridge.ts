@@ -1,14 +1,12 @@
 import type { HostFileProvider, HostFsListing, SaveFile } from "@molstudio/react";
 import type {
   ListDirResultMessage,
-  LoadMessage,
   ReadFileResultMessage,
   SaveResultMessage,
   WebviewToExtensionMessage,
 } from "../../shared/webviewProtocol";
 import { isExtensionToWebviewMessage } from "../../shared/webviewProtocol";
 import { getErrorMessage } from "../../shared/errors";
-import { ViewerController, type ViewerBackend } from "./viewerController";
 import { WorkspaceController } from "./workspaceController";
 
 const vscode = acquireVsCodeApi();
@@ -34,17 +32,12 @@ export function postToExtension(message: WebviewToExtensionMessage): void {
   vscode.postMessage(message);
 }
 
-/** What receives load requests: one controller for the classic viewer, the workspace router for the studio viewer. */
-export interface LoadSink {
-  enqueue(message: LoadMessage): void;
-}
-
 /**
- * Connects the webview to the extension for its whole lifetime: runs load requests once a viewer
- * is attached, forwards errors, and correlates image saves.
+ * Connects the webview to the extension for its whole lifetime: runs load requests once the
+ * workspace is attached, forwards errors, and correlates image saves.
  */
 export class ExtensionBridge {
-  private sink: LoadSink | null = null;
+  private sink: WorkspaceController | null = null;
   private readonly pendingSaves = new Map<
     string,
     { resolve: () => void; reject: (error: Error) => void }
@@ -81,7 +74,7 @@ export class ExtensionBridge {
       } else if (this.sink) {
         this.sink.enqueue(message);
       } else {
-        // The extension only sends loads after `ready`, which attaching posts.
+        // The extension only sends loads after `ready`, which attaching the workspace posts.
         postToExtension({
           command: "loadResult",
           requestId: message.requestId,
@@ -102,12 +95,6 @@ export class ExtensionBridge {
         error: `Promise rejection: ${getErrorMessage(event.reason)}`,
       });
     });
-  }
-
-  /** Starts running load requests against the classic viewer. */
-  attach(backend: ViewerBackend): void {
-    this.sink = new ViewerController(backend, postToExtension);
-    postToExtension({ command: "ready" });
   }
 
   /** Routes load requests to the workspace's per-tab viewers; `mount` on it posts `ready`. */

@@ -42,35 +42,13 @@ const copyResourcesPlugin = {
   },
 };
 
-/** The prebuilt Mol* Viewer app that the classic viewer loads as `window.molstar`. */
-/** Mol*'s prebuilt viewer and its light and dark skins, by source path under build/viewer. */
-const MOLSTAR_RUNTIME_FILES = ["molstar.js", "theme/light.css", "theme/dark.css"];
-
-const copyMolstarPlugin = {
-  name: "copy-molstar-plugin",
-  setup(build) {
-    build.onEnd(() => {
-      const molstarSrcDir = path.join(__dirname, "node_modules", "molstar", "build", "viewer");
-      const molstarDestDir = path.join(__dirname, "dist", "molstar");
-      fs.rmSync(molstarDestDir, { recursive: true, force: true });
-      fs.mkdirSync(molstarDestDir, { recursive: true });
-      for (const file of MOLSTAR_RUNTIME_FILES) {
-        fs.copyFileSync(
-          path.join(molstarSrcDir, file),
-          path.join(molstarDestDir, path.basename(file)),
-        );
-      }
-      console.log("Copied Mol* runtime to dist/molstar/");
-    });
-  },
-};
-
 /** The wasm engines the studio viewer fetches; they are copied to dist/molstudio/. */
 const MOLSTUDIO_WASM_ENGINES = [
   "molstudio-wasm-engine.wasm",
   "molstudio-metrics.wasm",
-  "molstudio-vesper.wasm",
+  "molstudio-flashvesper.wasm",
   "molstudio-trajectory.wasm",
+  "molstudio-crystallography.wasm",
 ];
 
 const copyMolstudioWasmPlugin = {
@@ -95,7 +73,7 @@ const copyMolstudioWasmPlugin = {
   },
 };
 
-const WEBVIEW_TEMPLATES = ["bioviewer.html", "classic.html"];
+const WEBVIEW_TEMPLATE = "bioviewer.html";
 
 /**
  * @type {import('esbuild').Plugin}
@@ -106,13 +84,11 @@ const copyHtmlPlugin = {
     build.onEnd(() => {
       const destDir = path.join(__dirname, "dist", "webview");
       fs.mkdirSync(destDir, { recursive: true });
-      for (const template of WEBVIEW_TEMPLATES) {
-        fs.copyFileSync(
-          path.join(__dirname, "src", "webview", template),
-          path.join(destDir, template),
-        );
-      }
-      console.log("Copied webview templates to dist/webview/");
+      fs.copyFileSync(
+        path.join(__dirname, "src", "webview", WEBVIEW_TEMPLATE),
+        path.join(destDir, WEBVIEW_TEMPLATE),
+      );
+      console.log("Copied the webview template to dist/webview/");
     });
   },
 };
@@ -132,7 +108,6 @@ async function main() {
     plugins: [
       createProblemMatcherPlugin("extension"),
       copyHtmlPlugin,
-      copyMolstarPlugin,
       copyResourcesPlugin,
       copyMolstudioWasmPlugin,
     ],
@@ -160,23 +135,23 @@ async function main() {
         "compute",
         "metrics-worker.js",
       ),
-      "molstudio-vesper-worker": path.join(
+      "molstudio-flashvesper-worker": path.join(
         __dirname,
         "node_modules",
         "@molstudio",
         "core",
         "dist",
         "compute",
-        "vesper-worker.js",
+        "flashvesper-worker.js",
       ),
-      "molstudio-vesper-cpu-worker": path.join(
+      "molstudio-flashvesper-cpu-worker": path.join(
         __dirname,
         "node_modules",
         "@molstudio",
         "core",
         "dist",
         "compute",
-        "vesper-cpu-worker.js",
+        "flashvesper-cpu-worker.js",
       ),
       "molstudio-trajectory-worker": path.join(
         __dirname,
@@ -186,6 +161,15 @@ async function main() {
         "dist",
         "compute",
         "trajectory-worker.js",
+      ),
+      "molstudio-crystallography-worker": path.join(
+        __dirname,
+        "node_modules",
+        "@molstudio",
+        "core",
+        "dist",
+        "compute",
+        "crystallography-worker.js",
       ),
     },
     bundle: true,
@@ -204,7 +188,6 @@ async function main() {
     // The harness is a test-only entry: the vscode-test suite drives a real MolStudio through it.
     entryPoints: {
       app: "src/webview/main.tsx",
-      classic: "src/webview/classic.ts",
       harness: "src/webview/harness.ts",
     },
     bundle: true,

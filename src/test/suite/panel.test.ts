@@ -1,6 +1,6 @@
 import * as assert from "assert";
 import * as vscode from "vscode";
-import { BioViewerPanel, type PanelContext, type ViewerKind } from "../../panels/BioViewerPanel";
+import { BioViewerPanel, type PanelContext } from "../../panels/BioViewerPanel";
 import { ensureExtensionActivated } from "./testUtils";
 
 suite("BioViewer Panel Lifecycle", () => {
@@ -13,7 +13,7 @@ suite("BioViewer Panel Lifecycle", () => {
   let posted: Record<string, unknown>[];
   let delivery: boolean;
   let webview: { html: string };
-  let createPanel: (viewer: ViewerKind) => BioViewerPanel;
+  let createPanel: () => BioViewerPanel;
 
   suiteSetup(async () => {
     await ensureExtensionActivated();
@@ -27,7 +27,7 @@ suite("BioViewer Panel Lifecycle", () => {
     changes = new vscode.EventEmitter<vscode.WebviewPanelOnDidChangeViewStateEvent>();
     posted = [];
     delivery = true;
-    createPanel = (viewer) => {
+    createPanel = () => {
       let closed = false;
       webview = {
         html: "",
@@ -52,7 +52,7 @@ suite("BioViewer Panel Lifecycle", () => {
         },
       } as unknown as vscode.WebviewPanel;
       const Panel = BioViewerPanel as unknown as {
-        new (panel: vscode.WebviewPanel, context: PanelContext, viewer: ViewerKind): BioViewerPanel;
+        new (panel: vscode.WebviewPanel, context: PanelContext): BioViewerPanel;
         _outputChannel: vscode.OutputChannel;
       };
       Panel._outputChannel = output;
@@ -60,9 +60,9 @@ suite("BioViewer Panel Lifecycle", () => {
         get: () => undefined,
         update: async () => {},
       } as unknown as PanelContext["globalState"];
-      return new Panel(panel, { extensionUri, globalState }, viewer);
+      return new Panel(panel, { extensionUri, globalState });
     };
-    instance = createPanel("studio");
+    instance = createPanel();
   });
 
   teardown(() => {
@@ -77,16 +77,6 @@ suite("BioViewer Panel Lifecycle", () => {
   test("Studio panel loads the MolStudio bundle with its settings", () => {
     assert.match(webview.html, /webview\/app\.js/);
     assert.match(webview.html, /data-config="\{&quot;settings&quot;/);
-    assert.doesNotMatch(webview.html, /\$\{/);
-  });
-
-  test("Classic panel loads the prebuilt Mol* viewer", () => {
-    instance.dispose();
-    instance = createPanel("classic");
-    assert.match(webview.html, /molstar\/molstar\.js/);
-    assert.match(webview.html, /data-light="[^"]*molstar\/light\.css"/);
-    assert.match(webview.html, /data-dark="[^"]*molstar\/dark\.css"/);
-    assert.match(webview.html, /webview\/classic\.js/);
     assert.doesNotMatch(webview.html, /\$\{/);
   });
 
@@ -202,129 +192,14 @@ suite("BioViewer Panel Lifecycle", () => {
       get: () => true,
       update: async () => {},
     } as unknown as PanelContext["globalState"];
-    const config = vscode.workspace.getConfiguration("bioviewer");
-    const previousViewer = config.get<string>("viewer");
     try {
       const first = BioViewerPanel.getOrCreate({ extensionUri, globalState }, output);
-      // The open panel stays even when the setting names the other viewer; it applies later.
-      await config.update("viewer", "classic", vscode.ConfigurationTarget.Global);
       const second = BioViewerPanel.getOrCreate({ extensionUri, globalState }, output);
       assert.strictEqual(first, second);
       assert.strictEqual(created, 1);
       assert.strictEqual(revealed, 1);
     } finally {
-      await config.update("viewer", previousViewer, vscode.ConfigurationTarget.Global);
       window.createWebviewPanel = original;
-      createdPanels.forEach((panel) => panel.dispose());
-    }
-  });
-
-  test("The classic viewer deprecation warning is shown once", async () => {
-    const stored = new Map<string, unknown>();
-    const globalState = {
-      get: (key: string) => stored.get(key),
-      update: async (key: string, value: unknown) => {
-        stored.set(key, value);
-      },
-    } as unknown as PanelContext["globalState"];
-    const window = vscode.window as { showWarningMessage: unknown; createWebviewPanel: unknown };
-    const originalWarn = window.showWarningMessage;
-    const originalCreate = window.createWebviewPanel;
-    let shown = 0;
-    window.showWarningMessage = async () => {
-      shown++;
-      return undefined;
-    };
-    const createdPanels: vscode.WebviewPanel[] = [];
-    window.createWebviewPanel = () => {
-      const localDisposed = new vscode.EventEmitter<void>();
-      const panel = {
-        title: "test",
-        onDidDispose: localDisposed.event,
-        onDidChangeViewState: changes.event,
-        webview: {
-          html: "",
-          cspSource: "https://test.invalid",
-          asWebviewUri: (uri: vscode.Uri) => uri,
-          onDidReceiveMessage: messages.event,
-          postMessage: async () => true,
-        },
-        reveal: () => {},
-        dispose: () => localDisposed.fire(),
-      } as unknown as vscode.WebviewPanel;
-      createdPanels.push(panel);
-      return panel;
-    };
-    const config = vscode.workspace.getConfiguration("bioviewer");
-    const previous = config.get<string>("viewer");
-    await config.update("viewer", "classic", vscode.ConfigurationTarget.Global);
-    try {
-      for (let i = 0; i < 3; i++) {
-        const panel = BioViewerPanel.getOrCreate({ extensionUri, globalState }, output);
-        panel.dispose();
-      }
-      await new Promise((resolve) => setImmediate(resolve));
-      assert.strictEqual(shown, 1);
-      assert.strictEqual(stored.get("bioviewer.classicDeprecationShown"), true);
-    } finally {
-      await config.update("viewer", previous, vscode.ConfigurationTarget.Global);
-      window.showWarningMessage = originalWarn;
-      window.createWebviewPanel = originalCreate;
-      createdPanels.forEach((panel) => panel.dispose());
-    }
-  });
-
-  test("The new viewer notification is shown once across panels", async () => {
-    const stored = new Map<string, unknown>();
-    const globalState = {
-      get: (key: string) => stored.get(key),
-      update: async (key: string, value: unknown) => {
-        stored.set(key, value);
-      },
-    } as unknown as PanelContext["globalState"];
-    const window = vscode.window as {
-      showInformationMessage: unknown;
-      createWebviewPanel: unknown;
-    };
-    const original = window.showInformationMessage;
-    const originalCreate = window.createWebviewPanel;
-    let shown = 0;
-    window.showInformationMessage = async () => {
-      shown++;
-      return undefined;
-    };
-    const createdPanels: vscode.WebviewPanel[] = [];
-    window.createWebviewPanel = () => {
-      const localDisposed = new vscode.EventEmitter<void>();
-      const panel = {
-        title: "test",
-        onDidDispose: localDisposed.event,
-        onDidChangeViewState: changes.event,
-        webview: {
-          html: "",
-          cspSource: "https://test.invalid",
-          asWebviewUri: (uri: vscode.Uri) => uri,
-          onDidReceiveMessage: messages.event,
-          postMessage: async () => true,
-        },
-        reveal: () => {},
-        dispose: () => localDisposed.fire(),
-      } as unknown as vscode.WebviewPanel;
-      createdPanels.push(panel);
-      return panel;
-    };
-    try {
-      // Each recreation after a close creates a new panel; the intro shows only for the first.
-      for (let i = 0; i < 3; i++) {
-        const panel = BioViewerPanel.getOrCreate({ extensionUri, globalState }, output);
-        panel.dispose();
-      }
-      await new Promise((resolve) => setImmediate(resolve));
-      assert.strictEqual(shown, 1);
-      assert.strictEqual(stored.get("bioviewer.studioIntroShown"), true);
-    } finally {
-      window.showInformationMessage = original;
-      window.createWebviewPanel = originalCreate;
       createdPanels.forEach((panel) => panel.dispose());
     }
   });

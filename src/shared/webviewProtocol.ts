@@ -16,7 +16,6 @@ export interface FileLoad {
  * - `current` loads into the active workspace tab, opening one when none exists; `tabTitle`
  *   names that tab when it has to be created.
  * - `tab` targets one tab by id, used for loads the viewer itself initiates.
- * The classic viewer has no tabs and ignores the target.
  */
 export type LoadTarget =
   | { mode: "new"; batchId: string; tabTitle: string }
@@ -108,8 +107,9 @@ export interface WebviewConfig {
   engines: {
     surface: EngineAssetConfig;
     metrics: EngineAssetConfig;
-    vesper: EngineAssetConfig;
+    flashVesper: EngineAssetConfig;
     trajectory: EngineAssetConfig;
+    crystallography: EngineAssetConfig;
   };
 }
 
@@ -134,8 +134,9 @@ export function isWebviewConfig(value: unknown): value is WebviewConfig {
     isRecord(value.engines) &&
     isEngineAssetConfig(value.engines.surface) &&
     isEngineAssetConfig(value.engines.metrics) &&
-    isEngineAssetConfig(value.engines.vesper) &&
-    isEngineAssetConfig(value.engines.trajectory)
+    isEngineAssetConfig(value.engines.flashVesper) &&
+    isEngineAssetConfig(value.engines.trajectory) &&
+    isEngineAssetConfig(value.engines.crystallography)
   );
 }
 

@@ -13,8 +13,9 @@ import { loadEngineAssets } from "./services/studioEngines";
 interface HarnessAssetsConfig {
   surface: { wasmUrl: string; workerUrl: string };
   metrics: { wasmUrl: string; workerUrl: string };
-  vesper: { wasmUrl: string; workerUrl: string; cpuWorkerUrl: string };
+  flashVesper: { wasmUrl: string; workerUrl: string; cpuWorkerUrl: string };
   trajectory: { wasmUrl: string; workerUrl: string };
+  crystallography: { wasmUrl: string; workerUrl: string };
 }
 
 declare global {
@@ -120,6 +121,87 @@ function hasWebGL(): boolean {
   }
 }
 
+/** A minimal P1 structure-factor mmCIF with 2Fo-Fc and Fo-Fc coefficients. */
+const STRUCTURE_FACTORS_CIF = [
+  "# Synthetic structure factor mmCIF",
+  "data_r1abc_sf",
+  "_cell.length_a 30.00",
+  "_cell.length_b 36.0",
+  "_cell.length_c 40.0",
+  "_cell.angle_alpha 90.0",
+  "_cell.angle_beta 90.0",
+  "_cell.angle_gamma 90.0",
+  "_symmetry.Int_Tables_number 1",
+  "_symmetry.space_group_name_H-M 'P 1'",
+  "loop_",
+  "_symmetry_equiv.pos_as_xyz",
+  "'X, Y, Z'",
+  "loop_",
+  "_refln.index_h",
+  "_refln.index_k",
+  "_refln.index_l",
+  "_refln.pdbx_FWT",
+  "_refln.pdbx_PHWT",
+  "_refln.pdbx_DELFWT",
+  "_refln.pdbx_DELPHWT",
+  "0 0 0 10.0 0.0 ? ?",
+  "1 1 2 4.5 37.5 2.0 -45.0",
+  "2 -2 1 3.2 -120.0 . .",
+  "-1 3 1 2.8 82.0 1.5 90.0",
+  "",
+].join("\n");
+
+/** Builds a small little-endian MTZ with FWT/PHWT and DELFWT/DELPHWT column pairs. */
+function buildSyntheticMtz(): Uint8Array<ArrayBuffer> {
+  const rows = [
+    [0, 0, 0, 10, 0, 0, 0],
+    [1, 1, 2, 4.5, 37.5, 2, -45],
+    [2, -2, 1, 3.2, -120, 0, 0],
+    [-1, 3, 1, 2.8, 82, 1.5, 90],
+  ];
+  const columns = [
+    ["H", "H"],
+    ["K", "H"],
+    ["L", "H"],
+    ["FWT", "F"],
+    ["PHWT", "P"],
+    ["DELFWT", "F"],
+    ["DELPHWT", "P"],
+  ];
+  const headerRecords = [
+    "VERS MTZ:V1.1",
+    `NCOL ${columns.length} ${rows.length} 0`,
+    "CELL 30 36 40 90 90 90",
+    "SYMINF 1 1 P 1 'P 1' PG1",
+    "SYMM X, Y, Z",
+    ...columns.map(([label, type]) => `COLUMN ${label} ${type} 0.0 100.0 0`),
+    "VALM NAN",
+    "END",
+  ];
+  const headerBytePos = 80 + columns.length * rows.length * 4;
+  const buffer = new ArrayBuffer(headerBytePos + headerRecords.length * 80);
+  const bytes = new Uint8Array(buffer);
+  const view = new DataView(buffer);
+  bytes.set([0x4d, 0x54, 0x5a, 0x20], 0);
+  view.setInt32(4, headerBytePos / 4 + 1, true);
+  bytes.set([0x44, 0x41, 0x00, 0x00], 8);
+  let offset = 80;
+  for (const row of rows) {
+    for (const value of row) {
+      view.setFloat32(offset, value, true);
+      offset += 4;
+    }
+  }
+  const encoder = new TextEncoder();
+  let headerOffset = headerBytePos;
+  for (const record of headerRecords) {
+    bytes.fill(0x20, headerOffset, headerOffset + 80);
+    bytes.set(encoder.encode(record).subarray(0, 80), headerOffset);
+    headerOffset += 80;
+  }
+  return bytes;
+}
+
 async function blobBytes(blob: Blob): Promise<Uint8Array> {
   return new Uint8Array(await blob.arrayBuffer());
 }
@@ -193,6 +275,21 @@ export async function runHarness(config: HarnessAssetsConfig): Promise<Record<st
 
     const volumeStats = await studio.computeVolumeStats(sim.objectId, 64);
     checks.volumeStats = { voxels: volumeStats.voxelCount, bins: volumeStats.bins.length };
+
+    // Crystallography: the wasm engine parses MTZ reflection files and synthesizes density
+    // maps from both local MTZ and structure-factor mmCIF input.
+    const mtzHeader = await studio.inspectMtz(buildSyntheticMtz());
+    const mtzIds = await studio.loadMtz({ data: buildSyntheticMtz(), label: "mtz-fixture" });
+    const sfIds = await studio.loadStructureFactors({
+      data: STRUCTURE_FACTORS_CIF,
+      label: "sf-fixture",
+    });
+    checks.crystallography = {
+      reflections: mtzHeader.nReflections,
+      pairs: mtzHeader.pairs.map((pair) => pair.kind),
+      mtzVolumes: mtzIds.length,
+      structureFactorVolumes: sfIds.length,
+    };
 
     // FlashVESPER fitting: a rigidly moved backbone must fit back onto the reference map.
     const base = lShapedBackboneCoords();

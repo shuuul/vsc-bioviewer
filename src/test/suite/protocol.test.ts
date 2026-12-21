@@ -134,8 +134,9 @@ suite("BioViewer Load Protocol", () => {
       engines: {
         surface: { ...engine },
         metrics: { ...engine },
-        vesper: { ...engine, cpuWorkerUrl: "https://test.invalid/cpu-worker.js" },
+        flashVesper: { ...engine, cpuWorkerUrl: "https://test.invalid/cpu-worker.js" },
         trajectory: { ...engine },
+        crystallography: { ...engine },
       },
     };
     assert.ok(isWebviewConfig(config));
@@ -149,6 +150,12 @@ suite("BioViewer Load Protocol", () => {
       !isWebviewConfig({
         ...config,
         engines: { ...config.engines, surface: { ...engine, workerUrl: "" } },
+      }),
+    );
+    assert.ok(
+      !isWebviewConfig({
+        ...config,
+        engines: { ...config.engines, crystallography: undefined },
       }),
     );
     assert.ok(!isWebviewConfig({ ...config, engines: { surface: config.engines.surface } }));

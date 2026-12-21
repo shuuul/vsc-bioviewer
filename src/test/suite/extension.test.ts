@@ -59,7 +59,11 @@ suite("BioViewer Extension Test Suite", () => {
     const whenClause = openFilesMenu.when;
     assert.ok(whenClause, "When clause should be defined");
     assert.ok(
-      whenClause.includes("pdb") && whenClause.includes("cif") && whenClause.includes("mrc"),
+      whenClause.includes("pdb") &&
+        whenClause.includes("cif") &&
+        whenClause.includes("mrc") &&
+        whenClause.includes("mtz") &&
+        whenClause.includes("sfcif"),
       "Should support common file extensions",
     );
   });

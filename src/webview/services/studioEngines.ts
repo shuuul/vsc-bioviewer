@@ -1,8 +1,9 @@
 import type {
+  CrystallographyEngineAssets,
+  FlashVesperEngineAssets,
   MetricsEngineAssets,
   SurfaceEngineAssets,
   TrajectoryEngineAssets,
-  VesperEngineAssets,
 } from "@molstudio/core";
 import type { EngineAssetConfig, WebviewConfig } from "../../shared/webviewProtocol";
 
@@ -29,8 +30,9 @@ async function fetchText(url: string, asset: string): Promise<string> {
 export interface StudioEngineAssets {
   surfaceEngine: SurfaceEngineAssets;
   metricsEngine: MetricsEngineAssets;
-  vesperEngine: VesperEngineAssets;
+  flashVesperEngine: FlashVesperEngineAssets;
   trajectoryEngine: TrajectoryEngineAssets;
+  crystallographyEngine: CrystallographyEngineAssets;
 }
 
 interface BlobWorker {
@@ -58,31 +60,41 @@ function lazyWasmBytes(url: string, asset: string): () => Promise<ArrayBuffer> {
 export async function loadEngineAssets(
   engines: WebviewConfig["engines"],
 ): Promise<StudioEngineAssets> {
-  const [surfaceWorker, metricsWorker, vesperWorker, vesperCpuWorker, trajectoryWorker] =
-    await Promise.all([
-      blobWorker(engines.surface.workerUrl, "surface worker"),
-      blobWorker(engines.metrics.workerUrl, "metrics worker"),
-      blobWorker(engines.vesper.workerUrl, "FlashVESPER worker"),
-      engines.vesper.cpuWorkerUrl
-        ? blobWorker(engines.vesper.cpuWorkerUrl, "FlashVESPER CPU worker")
-        : Promise.resolve(undefined),
-      blobWorker(engines.trajectory.workerUrl, "trajectory worker"),
-    ]);
+  const [
+    surfaceWorker,
+    metricsWorker,
+    flashVesperWorker,
+    flashVesperCpuWorker,
+    trajectoryWorker,
+    crystallographyWorker,
+  ] = await Promise.all([
+    blobWorker(engines.surface.workerUrl, "surface worker"),
+    blobWorker(engines.metrics.workerUrl, "metrics worker"),
+    blobWorker(engines.flashVesper.workerUrl, "FlashVESPER worker"),
+    engines.flashVesper.cpuWorkerUrl
+      ? blobWorker(engines.flashVesper.cpuWorkerUrl, "FlashVESPER CPU worker")
+      : Promise.resolve(undefined),
+    blobWorker(engines.trajectory.workerUrl, "trajectory worker"),
+    blobWorker(engines.crystallography.workerUrl, "crystallography worker"),
+  ]);
   return {
     surfaceEngine: withLazyBytes(engines.surface, { makeWorker: surfaceWorker.factory }),
     metricsEngine: withLazyBytes(engines.metrics, { makeWorker: metricsWorker.factory }),
-    vesperEngine: withLazyBytes(engines.vesper, {
-      makeWorker: vesperWorker.factory,
-      ...(vesperCpuWorker
+    flashVesperEngine: withLazyBytes(engines.flashVesper, {
+      makeWorker: flashVesperWorker.factory,
+      ...(flashVesperCpuWorker
         ? {
             // Main-thread orchestration spawns CPU workers through the factory;
             // inside the orchestrating worker they spawn by URL, which must be same-origin.
-            makeCpuWorker: vesperCpuWorker.factory,
-            cpuWorkerUrl: vesperCpuWorker.url,
+            makeCpuWorker: flashVesperCpuWorker.factory,
+            cpuWorkerUrl: flashVesperCpuWorker.url,
           }
         : {}),
     }),
     trajectoryEngine: withLazyBytes(engines.trajectory, { makeWorker: trajectoryWorker.factory }),
+    crystallographyEngine: withLazyBytes(engines.crystallography, {
+      makeWorker: crystallographyWorker.factory,
+    }),
   };
 }
 

@@ -20,20 +20,6 @@ export type PanelContext = Pick<vscode.ExtensionContext, "extensionUri" | "globa
 
 const SETTINGS_KEY = "bioviewer.viewerSettings";
 const DEFAULT_SETTINGS: ViewerSettings = { customColors: [], locale: null };
-const STUDIO_INTRO_KEY = "bioviewer.studioIntroShown";
-const CLASSIC_DEPRECATION_KEY = "bioviewer.classicDeprecationShown";
-
-/** `studio` is the MolStudio interface; `classic` is Mol*'s own viewer app. */
-export type ViewerKind = "studio" | "classic";
-
-/** Reads the `bioviewer.viewer` setting, which applies to panels opened after it changes. */
-export function configuredViewer(): ViewerKind {
-  const value = vscode.workspace.getConfiguration("bioviewer").get<string>("viewer", "studio");
-  if (value !== "studio" && value !== "classic") {
-    throw new Error(`Unknown bioviewer.viewer setting "${value}"; use "studio" or "classic".`);
-  }
-  return value;
-}
 
 /**
  * The BioViewer webview panel: waits for its viewer to start, and sends it load requests whose
@@ -78,8 +64,8 @@ export class BioViewerPanel {
   /** Flag indicating if the panel has been disposed */
   private _isDisposed: boolean = false;
 
-  /** HTML templates by viewer, read on first use */
-  private static readonly _templates = new Map<ViewerKind, string>();
+  /** The studio HTML template, read on first use */
+  private static _template: string | undefined;
 
   private readonly _globalState: vscode.Memento;
 
@@ -107,11 +93,7 @@ export class BioViewerPanel {
    * @param panel - The VS Code webview panel
    * @param context - Extension files and persisted settings
    */
-  private constructor(
-    panel: vscode.WebviewPanel,
-    context: PanelContext,
-    private readonly _viewer: ViewerKind,
-  ) {
+  private constructor(panel: vscode.WebviewPanel, context: PanelContext) {
     const startTime = Date.now();
     BioViewerPanel._outputChannel.appendLine(`initializing panel: ${panel.title}`);
 
@@ -145,7 +127,6 @@ export class BioViewerPanel {
         this._panel.webview.html = this._getWebviewContent(
           this._panel.webview,
           context.extensionUri,
-          this._viewer,
         );
         BioViewerPanel._outputChannel.appendLine(
           `panel initialized in ${Date.now() - startTime}ms`,
@@ -453,14 +434,8 @@ export class BioViewerPanel {
     context: PanelContext,
     outputChannel: vscode.OutputChannel,
   ): BioViewerPanel {
-    const viewer = configuredViewer();
     const existing = BioViewerPanel._instance;
     if (existing && !existing._isDisposed) {
-      if (existing._viewer !== viewer) {
-        BioViewerPanel._outputChannel.appendLine(
-          `Warning: the open ${existing._viewer} panel stays in place; the ${viewer} setting applies to the next panel`,
-        );
-      }
       existing._panel.reveal();
       return existing;
     }
@@ -478,58 +453,14 @@ export class BioViewerPanel {
 
     let instance: BioViewerPanel;
     try {
-      instance = new BioViewerPanel(panel, context, viewer);
+      instance = new BioViewerPanel(panel, context);
     } catch (error) {
       panel.dispose();
       throw error;
     }
     BioViewerPanel._instance = instance;
-    BioViewerPanel._outputChannel.appendLine(
-      `${viewer} panel created in ${Date.now() - startTime}ms`,
-    );
-    if (viewer === "studio" && !context.globalState.get<boolean>(STUDIO_INTRO_KEY)) {
-      void BioViewerPanel._introduceStudio(context.globalState);
-    }
-    if (viewer === "classic" && !context.globalState.get<boolean>(CLASSIC_DEPRECATION_KEY)) {
-      void BioViewerPanel._warnClassicDeprecation(context.globalState);
-    }
+    BioViewerPanel._outputChannel.appendLine(`panel created in ${Date.now() - startTime}ms`);
     return instance;
-  }
-
-  /** Warns classic-viewer users once that the classic viewer is going away. */
-  private static async _warnClassicDeprecation(globalState: vscode.Memento): Promise<void> {
-    await globalState.update(CLASSIC_DEPRECATION_KEY, true);
-    const openSettings = "Open Settings";
-    const choice = await vscode.window.showWarningMessage(
-      "The classic Mol* viewer is deprecated and will be removed in a future BioViewer release. New features (workspace tabs, superposition, fitting, validation metrics, trajectories) are studio-viewer only. Consider switching the BioViewer: Viewer setting back to studio.",
-      openSettings,
-    );
-    if (choice === openSettings) {
-      await vscode.commands.executeCommand("workbench.action.openSettings", "bioviewer.viewer");
-    }
-  }
-
-  /** Tells first-time users about the new viewer and how to return to the classic Mol* one. */
-  private static async _introduceStudio(globalState: vscode.Memento): Promise<void> {
-    await globalState.update(STUDIO_INTRO_KEY, true);
-    const useClassic = "Use Classic Viewer";
-    const openSettings = "Settings";
-    const choice = await vscode.window.showInformationMessage(
-      "BioViewer has a new viewer interface. You can switch back to the classic Mol* viewer at any time with the BioViewer: Viewer setting.",
-      useClassic,
-      openSettings,
-    );
-    if (choice === useClassic) {
-      await vscode.workspace
-        .getConfiguration("bioviewer")
-        .update("viewer", "classic", vscode.ConfigurationTarget.Global);
-      BioViewerPanel._outputChannel.appendLine(`viewer switched to classic`);
-      void vscode.window.showInformationMessage(
-        "New BioViewer tabs will open in the classic Mol* viewer.",
-      );
-    } else if (choice === openSettings) {
-      await vscode.commands.executeCommand("workbench.action.openSettings", "bioviewer.viewer");
-    }
   }
 
   /** Sends one load request to the viewer and settles when the viewer reports its outcome. */
@@ -617,29 +548,19 @@ export class BioViewerPanel {
    * Generates the HTML content for the webview
    * @param webview - The webview instance
    * @param extensionUri - The extension's URI for resource loading
-   * @param viewer - Which viewer interface the panel shows
    * @returns The complete HTML content for the webview
    */
-  private _getWebviewContent(
-    webview: vscode.Webview,
-    extensionUri: vscode.Uri,
-    viewer: ViewerKind,
-  ): string {
+  private _getWebviewContent(webview: vscode.Webview, extensionUri: vscode.Uri): string {
     const startTime = Date.now();
     const asset = (...segments: string[]): string =>
       webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, "dist", ...segments)).toString();
 
     try {
-      let template = BioViewerPanel._templates.get(viewer);
+      let template = BioViewerPanel._template;
       if (template === undefined) {
-        const htmlPath = path.join(
-          extensionUri.fsPath,
-          "dist",
-          "webview",
-          viewer === "studio" ? "bioviewer.html" : "classic.html",
-        );
+        const htmlPath = path.join(extensionUri.fsPath, "dist", "webview", "bioviewer.html");
         template = fs.readFileSync(htmlPath, "utf8");
-        BioViewerPanel._templates.set(viewer, template);
+        BioViewerPanel._template = template;
         BioViewerPanel._outputChannel.appendLine(`cached HTML template from: ${htmlPath}`);
       }
 
@@ -647,41 +568,37 @@ export class BioViewerPanel {
         cspSource: webview.cspSource,
         nonce: crypto.randomBytes(16).toString("hex"),
       };
-      if (viewer === "studio") {
-        const config: WebviewConfig = {
-          settings: this._readSettings(),
-          displayLanguage: vscode.env.language,
-          ...(vscode.env.remoteName ? { remoteName: vscode.env.remoteName } : {}),
-          engines: {
-            surface: {
-              wasmUrl: asset("molstudio", "molstudio-wasm-engine.wasm"),
-              workerUrl: asset("webview", "molstudio-worker.js"),
-            },
-            metrics: {
-              wasmUrl: asset("molstudio", "molstudio-metrics.wasm"),
-              workerUrl: asset("webview", "molstudio-metrics-worker.js"),
-            },
-            vesper: {
-              wasmUrl: asset("molstudio", "molstudio-vesper.wasm"),
-              workerUrl: asset("webview", "molstudio-vesper-worker.js"),
-              cpuWorkerUrl: asset("webview", "molstudio-vesper-cpu-worker.js"),
-            },
-            trajectory: {
-              wasmUrl: asset("molstudio", "molstudio-trajectory.wasm"),
-              workerUrl: asset("webview", "molstudio-trajectory-worker.js"),
-            },
+      const config: WebviewConfig = {
+        settings: this._readSettings(),
+        displayLanguage: vscode.env.language,
+        ...(vscode.env.remoteName ? { remoteName: vscode.env.remoteName } : {}),
+        engines: {
+          surface: {
+            wasmUrl: asset("molstudio", "molstudio-wasm-engine.wasm"),
+            workerUrl: asset("webview", "molstudio-worker.js"),
           },
-        };
-        values.appCssUri = asset("webview", "app.css");
-        values.appJsUri = asset("webview", "app.js");
-        values.config = escapeAttribute(JSON.stringify(config));
-      } else {
-        values.molstarLightCssUri = asset("molstar", "light.css");
-        values.molstarDarkCssUri = asset("molstar", "dark.css");
-        values.molstarJsUri = asset("molstar", "molstar.js");
-        values.classicCssUri = asset("webview", "classic.css");
-        values.classicJsUri = asset("webview", "classic.js");
-      }
+          metrics: {
+            wasmUrl: asset("molstudio", "molstudio-metrics.wasm"),
+            workerUrl: asset("webview", "molstudio-metrics-worker.js"),
+          },
+          flashVesper: {
+            wasmUrl: asset("molstudio", "molstudio-flashvesper.wasm"),
+            workerUrl: asset("webview", "molstudio-flashvesper-worker.js"),
+            cpuWorkerUrl: asset("webview", "molstudio-flashvesper-cpu-worker.js"),
+          },
+          trajectory: {
+            wasmUrl: asset("molstudio", "molstudio-trajectory.wasm"),
+            workerUrl: asset("webview", "molstudio-trajectory-worker.js"),
+          },
+          crystallography: {
+            wasmUrl: asset("molstudio", "molstudio-crystallography.wasm"),
+            workerUrl: asset("webview", "molstudio-crystallography-worker.js"),
+          },
+        },
+      };
+      values.appCssUri = asset("webview", "app.css");
+      values.appJsUri = asset("webview", "app.js");
+      values.config = escapeAttribute(JSON.stringify(config));
 
       const htmlContent = template.replace(/\$\{(\w+)\}/g, (_, key: string) => {
         const value = values[key];

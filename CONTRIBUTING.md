@@ -37,9 +37,9 @@ Use [Conventional Commits](https://www.conventionalcommits.org/) style where pra
 - `fix: handle abc edge case`
 - `docs: update contributing guide`
 
-## Any Contributions You Make Will Be Under the MIT Software License
+## Any Contributions You Make Will Be Under the MITNC-1.0 License
 
-In short, when you submit code changes, your submissions are understood to be under the same [MIT License](http://choosealicense.com/licenses/mit/) that covers the project. Feel free to contact the maintainers if that's a concern.
+In short, when you submit code changes, your submissions are understood to be under the same [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE) that covers the project. Feel free to contact the maintainers if that's a concern.
 
 ## Report Bugs Using GitHub's [Issue Tracker](https://github.com/shuuul/vsc-bioviewer/issues)
 
@@ -65,4 +65,4 @@ We use GitHub issues to track public bugs. Report a bug by [opening a new issue]
 
 ## License
 
-By contributing, you agree that your contributions will be licensed under its MIT License.
+By contributing, you agree that your contributions will be licensed under the MIT + NO CLAUDE License (MITNC-1.0).

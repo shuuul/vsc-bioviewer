@@ -87,7 +87,7 @@ This file provides guidance to coding agents when working with code in this repo
 - To publish a release, push a tag that matches `package.json` version after the release commit is on `origin/master`: `VERSION=$(node -p "require('./package.json').version"); git tag "v$VERSION"; git push origin "v$VERSION"`. The `v*` tag triggers `.github/workflows/release.yml`, which packages the VSIX once and uploads it to the GitHub Release, the VS Code Marketplace and Open VSX. `.github/scripts/release-notes.mjs` builds the GitHub Release notes from the tagged version's `CHANGELOG.md` section (`## [x.y.z](...)`), grouped by entry type; rename `## Unreleased` to the versioned heading in the release commit, and start every entry with a type (`- feat: …`, `- fix: …`, `perf`, `docs`, `refactor`, `test`, `ci`, `chore`) or the release fails.
 - When updating the extension version (manual or scripted), automatically update `CHANGELOG.md` in the same change.
 - Update `CHANGELOG.md` for every user-visible behavior change, format support change, command/menu change, or documented workflow change, even when the extension version is not bumped.
-- Keep `package.json` `engines.vscode` aligned with the current Cursor VS Code Extension API (`^1.128.0`).
+- Keep `package.json` `engines.vscode` aligned with the VS Code Extension API version used by `@types/vscode`.
 - Do not include Amp as a co-author in commit messages.
 
 ## Memory
@@ -100,14 +100,6 @@ This file provides guidance to coding agents when working with code in this repo
   the release-notes workflow requires. Bump the version in package.json/package-lock.json,
   rename `## Unreleased` to the versioned heading by hand, then commit — or restore the
   curated entries after running it.
-
-### Classic Viewer Removal Timeline
-
-- The classic Mol* viewer was deprecated in the 0.6.x series. The plan: remove it entirely in
-  the minor after the next one — i.e. if the next release is 0.7.0, the removal lands in 0.8.0.
-  Removal means deleting the `classic` viewer kind, `classic.html`/`classic.js` bundles, the
-  `dist/molstar/` prebuilt assets, `services/classicBackend.ts`, the deprecation warning, and
-  the `bioviewer.viewer` setting, then updating README/AGENTS.md accordingly.
 
 ### Packaging
 
@@ -125,11 +117,10 @@ This file provides guidance to coding agents when working with code in this repo
 
 **Webview Panel Management (`src/panels/BioViewerPanel.ts`)**
 
-- One singleton panel (`getOrCreate`): the studio viewer organizes structures in its own MolStudio workspace tabs inside that one panel, so every open command reveals it instead of spawning editor tabs or another window; the configured viewer applies the next time the panel is created
+- One singleton panel (`getOrCreate`): MolStudio organizes structures in its own workspace tabs inside that one panel, so every open command reveals it instead of spawning editor tabs or another window
 - Handles secure webview communication with message filtering
 - Implements ready-state management and correlated load acknowledgements; commands wait for Mol* completion and reject failed loads
 - Injects webview asset URIs, security context (CSP, nonces) and the initial `WebviewConfig` (persisted viewer settings + VS Code display language + wasm engine asset URLs)
-- Chooses the viewer from the `bioviewer.viewer` setting (`studio` → `bioviewer.html` + `app.js`; `classic` → `classic.html`, Mol*'s prebuilt `dist/molstar/molstar.js`, its `light.css`/`dark.css` skins and `classic.js`) and shows a one-time notification (`globalState` flag) the first time the studio viewer opens
 - Persists viewer settings (language, custom colors) in `globalState`, saves exported images via `showSaveDialog`, and forwards the viewer's "Open file" action (scoped to its workspace tab) to `bioviewer.openFiles`
 
 **Command Modules (`src/commands/*.ts`)**
@@ -139,15 +130,14 @@ This file provides guidance to coding agents when working with code in this repo
 - `fileTypes.ts`: supported extension list, open dialog filters, supported-filename matching, file format/command mapping
 - `types.ts`: shared command argument typings
 
-**React Webview (`src/webview/main.tsx`, `src/webview/App.tsx`, `src/webview/classic.ts`, `src/webview/hooks/*`, `src/webview/services/*`)**
+**React Webview (`src/webview/main.tsx`, `src/webview/App.tsx`, `src/webview/hooks/*`, `src/webview/services/*`)**
 
-- The UI is `<StudioWorkspace>` from the published `@molstudio/react` package (Mol* v5.13.1 via `@molstudio/core`): browser-style workspace tabs with Split View, driven imperatively through the `StudioWorkspaceHandle` ref; BioViewer only supplies theme, locale, settings, engine assets and `saveFile`
-- `services/extensionBridge.ts`: extension messaging for both viewers: routes loads into a sink once a viewer is attached, reports startup failures (`startupFailed` rejects the panel's readiness), correlates image saves
-- `services/workspaceController.ts`: the studio viewer's load sink — routes each load by its protocol `target` (`current` loads into the active tab, replacing the untouched initial tab with a tab titled after the batch and opening a titled tab when none exists; `new` opens a workspace tab shared by the whole batch; `tab` targets a viewer-initiated load; batches are pinned to one tab after the first load) into per-tab serial `ViewerController`s; closing a tab disposes its controller so queued loads fail at once and in-flight loads fail when the viewer settles. Unit-tested with vitest (`npm run test:unit`)
-- `classic.ts` + `services/classicBackend.ts`: the classic viewer entry; adapts Mol*'s prebuilt `Viewer` (`window.molstar`) to the same `ViewerBackend` the load queue uses; targets are ignored since it has no tabs
-- `services/vscodeTheme.ts`: reads the VS Code body theme class and watches it; `hooks/useVsCodeTheme.ts` feeds it to the Studio theme, and `classic.ts` swaps the Mol* skin and canvas background
-- `services/viewerController.ts`: `ViewerBackend` interface and the serial per-viewer load queue (backends may resolve asynchronously while a tab's viewer mounts), gzip decoding; CMM files are parsed by `services/cmmMarkers.ts` into one MolStudio `MarkerSet` per `marker_set`, loaded with `MolStudio.loadMarkers` (markers objects with color, size and opacity in the inspector); the classic backend draws each set as a PLY mesh (`services/markerPly.ts`)
-- `services/studioEngines.ts`: the surface/metrics/FlashVESPER/trajectory wasm engine assets for `MolStudioOptions`; worker scripts are fetched at startup into same-origin blob URLs (extension resources sit on another origin), wasm bytes load lazily through the `wasmBytes` getter
+- The UI is `<StudioWorkspace>` from the published `@molstudio/react` package (Mol* v5.14.0 via `@molstudio/core`): browser-style workspace tabs with Split View, driven imperatively through the `StudioWorkspaceHandle` ref; BioViewer only supplies theme, locale, settings, engine assets and `saveFile`
+- `services/extensionBridge.ts`: extension messaging: routes loads into the workspace sink once it is attached, reports startup failures (`startupFailed` rejects the panel's readiness), correlates image saves
+- `services/workspaceController.ts`: MolStudio's load sink — routes each load by its protocol `target` (`current` loads into the active tab, replacing the untouched initial tab with a tab titled after the batch and opening a titled tab when none exists; `new` opens a workspace tab shared by the whole batch; `tab` targets a viewer-initiated load; batches are pinned to one tab after the first load) into per-tab serial `ViewerController`s; closing a tab disposes its controller so queued loads fail at once and in-flight loads fail when the viewer settles. Unit-tested with vitest (`npm run test:unit`)
+- `services/vscodeTheme.ts`: reads the VS Code body theme class and watches it; `hooks/useVsCodeTheme.ts` feeds it to the Studio theme
+- `services/viewerController.ts`: `ViewerBackend` interface and the serial per-viewer load queue (backends may resolve asynchronously while a tab's viewer mounts), gzip decoding; CMM files are parsed by `services/cmmMarkers.ts` into one MolStudio `MarkerSet` per `marker_set`, loaded with `MolStudio.loadMarkers` (markers objects with color, size and opacity in the inspector)
+- `services/studioEngines.ts`: the surface/metrics/FlashVESPER/trajectory/crystallography wasm engine assets for `MolStudioOptions`; worker scripts are fetched at startup into same-origin blob URLs (extension resources sit on another origin), wasm bytes load lazily through the `wasmBytes` getter
 - Type-checked by `src/webview/tsconfig.json` (bundler resolution, since `@molstudio/*` is ESM-only); the root `tsconfig.json` excludes `src/webview`
 - Change viewer UI behavior in the molstudio repository and publish a new version instead of patching it here
 
@@ -162,6 +152,7 @@ This file provides guidance to coding agents when working with code in this repo
 ### File Format Handling
 
 **Structure and Volume/Map Files**: Read as bytes and posted as a `Uint8Array` (VS Code transfers typed arrays without re-encoding); the webview decodes structures to text (Mol* would read bytes as BinaryCIF) and passes maps as bytes, labeled by filename
+**Crystallographic Structure Factors**: `.mtz` files load as bytes through `MolStudio.loadVolume`/`loadMtz`; `.sfcif`/`.sf` files are decoded to text in the webview because MolStudio's structure-factor loader uses the CIF text parser for them. Both synthesize `2Fo-Fc` and `Fo-Fc` volumes through the bundled `molstudio-crystallography.wasm` worker.
 **Compressed Files (.gz)**: Automatically detected and decompressed in browser for bandwidth efficiency
 **Database Loading**: `MolStudio.loadPdb/loadAlphaFoldDb/loadEmdb` (PDBe, AlphaFold DB, EMDB)
 
@@ -196,12 +187,12 @@ runs on the **local** machine. Data placement is a deliberate trade-off:
   fetches from the local webview to the internet and never touch the extension host connection.
 - **The escape hatch exists upstream but is unwired**: `MolStudioOptions.computeBackend`
   (`@molstudio/core`) can offload `superpose`, `simulateMap`, and `fitToMap` to
-  `@molstudio/protocol/native`'s `NativeComputeClient`, which spawns the Rust `molstudio-compute`
+  `@molstudio/protocol/native`'s `NativeComputeClient`, which spawns the C++ `molstudio-compute`
   stdio daemon. In BioViewer the natural wiring is: webview `ComputeBackend` implementation that
   forwards requests over postMessage to the extension host (which runs remotely in remote
   sessions), spawning the daemon there. **This is not implemented yet** because molstudio does
-  not ship prebuilt daemon binaries for end users (they are only built from the cargo workspace),
-  and shipping per-platform Rust binaries inside the VSIX is unresolved. Tracked as future work;
+  not ship prebuilt daemon binaries for end users (they are only built from the C++ workspace),
+  and shipping per-platform binaries inside the VSIX is unresolved. Tracked as future work;
   mention it when touching compute or remote-transfer code.
 - Metrics evaluation (`evaluatePredictionMetrics` etc.), trajectory decoding, and surface mesh
   extraction are **not** covered by `computeBackend` upstream — only superpose/simulateMap/fitToMap.
@@ -220,16 +211,15 @@ runs on the **local** machine. Data placement is a deliberate trade-off:
 
 **esbuild Configuration**:
 
-- Bundles extension code into `dist/extension.js`, the React webview into `dist/webview/app.js` + `app.css`, and the classic viewer entry into `dist/webview/classic.js` + `classic.css`
+- Bundles extension code into `dist/extension.js` and the React webview into `dist/webview/app.js` + `app.css`
 - Bundles the Mol* modules MolStudio imports into `app.js` and the MolStudio stylesheet into `app.css` (no separate Mol* runtime, no CDN)
-- Bundles the five MolStudio compute workers (surface, metrics, FlashVESPER, FlashVESPER CPU, trajectory) as single-file module workers in `dist/webview/` and copies the four wasm engines to `dist/molstudio/`
-- Copies both webview HTML templates, Mol*'s prebuilt viewer (`molstar.js` and the `theme/light.css`/`theme/dark.css` skins → `dist/molstar/`, classic viewer only) and resources to dist/
+- Bundles the six MolStudio compute workers (surface, metrics, FlashVESPER, FlashVESPER CPU, trajectory, crystallography) as single-file module workers in `dist/webview/` and copies the five wasm engines to `dist/molstudio/`
+- Copies the webview HTML template and resources to dist/
 - Supports watch mode for development with problem matcher integration
 
 **Key Build Plugins**:
 
-- `copyHtmlPlugin` - Copies the studio and classic webview templates (placeholders are filled by the panel)
-- `copyMolstarPlugin` - Copies Mol*'s prebuilt viewer for the classic viewer
+- `copyHtmlPlugin` - Copies the webview template (placeholders are filled by the panel)
 - `copyResourcesPlugin` - Copies static assets (icons, etc.)
 
 ### Error Handling Patterns

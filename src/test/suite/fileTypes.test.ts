@@ -43,10 +43,71 @@ suite("BioViewer File Types Test Suite", () => {
     assert.deepStrictEqual(buildFileFilters()["Marker Files"], ["cmm", "cmm.gz"]);
   });
 
+  test("Should classify volume and crystallographic data files", () => {
+    for (const [extension, format] of [
+      ["dsn6", "dsn6"],
+      ["brix", "dsn6"],
+      ["cube", "cube"],
+      ["cub", "cube"],
+      ["dx", "dx"],
+      ["dscif", "dscif"],
+      ["mtz", "mtz"],
+      ["sfcif", "sfcif"],
+      ["sf", "sfcif"],
+    ]) {
+      const config = getFileConfig(`density.${extension}.gz`);
+      assert.strictEqual(config?.command, "loadVolume", extension);
+      assert.strictEqual(config?.format, format, extension);
+      assert.strictEqual(config?.label, "density", extension);
+      assert.strictEqual(config?.isCompressed, true, extension);
+    }
+    assert.deepStrictEqual(buildFileFilters()["Volume & Density Maps"], [
+      "map",
+      "map.gz",
+      "mrc",
+      "mrc.gz",
+      "ccp4",
+      "ccp4.gz",
+      "dsn6",
+      "dsn6.gz",
+      "brix",
+      "brix.gz",
+      "cube",
+      "cube.gz",
+      "cub",
+      "cub.gz",
+      "dx",
+      "dx.gz",
+      "dscif",
+      "dscif.gz",
+      "mtz",
+      "mtz.gz",
+      "sfcif",
+      "sfcif.gz",
+      "sf",
+      "sf.gz",
+    ]);
+  });
+
+  test("Should classify PQR and LAMMPS structure files", () => {
+    for (const [extension, format] of [
+      ["pqr", "pqr"],
+      ["data", "lammps_data"],
+      ["lammps", "lammps_data"],
+      ["lammpsdata", "lammps_data"],
+    ]) {
+      const config = getFileConfig(`structure.${extension}`);
+      assert.strictEqual(config?.command, "loadStructure", extension);
+      assert.strictEqual(config?.format, format, extension);
+    }
+  });
+
   test("Should recognize supported file names including gzip", () => {
     assert.ok(isSupportedFileName("structure.pdb"));
     assert.ok(isSupportedFileName("STRUCTURE.PDB.GZ"));
     assert.ok(isSupportedFileName("map.mrc.gz"));
+    assert.ok(isSupportedFileName("density.mtz"));
+    assert.ok(isSupportedFileName("structure-factor.sf.gz"));
     assert.ok(!isSupportedFileName("notes.txt"));
     assert.ok(!isSupportedFileName("pdb"));
   });

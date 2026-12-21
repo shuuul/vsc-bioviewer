@@ -150,12 +150,12 @@ Promise.all([
   });
 
   /**
-   * Every wasm engine BioViewer wires (surface, metrics, FlashVESPER, trajectory, and the
-   * FlashVESPER CPU sub-worker) must compile and answer its init handshake inside the webview
-   * when started the way `studioEngines.ts` starts it: the worker script fetched into a blob:
-   * module worker, the wasm passed as pre-fetched bytes. This catches missing build artifacts,
-   * truncated worker bundles, CSP violations and ABI mismatches for engines whose features are
-   * only exercised manually.
+   * Every wasm engine BioViewer wires (surface, metrics, FlashVESPER, trajectory,
+   * crystallography, and the FlashVESPER CPU sub-worker) must compile and answer its init
+   * handshake inside the webview when started the way `studioEngines.ts` starts it: the worker
+   * script fetched into a blob: module worker, the wasm passed as pre-fetched bytes. This
+   * catches missing build artifacts, truncated worker bundles, CSP violations and ABI
+   * mismatches for engines whose features are only exercised manually.
    */
   test("initializes every bundled engine worker with its wasm bytes", async function (this: Mocha.Context) {
     this.timeout(60000);
@@ -174,21 +174,27 @@ Promise.all([
         grid: false,
       },
       {
-        name: "vesper",
-        worker: "molstudio-vesper-worker.js",
-        wasm: "molstudio-vesper.wasm",
+        name: "flashvesper",
+        worker: "molstudio-flashvesper-worker.js",
+        wasm: "molstudio-flashvesper.wasm",
         grid: false,
       },
       {
-        name: "vesper-cpu",
-        worker: "molstudio-vesper-cpu-worker.js",
-        wasm: "molstudio-vesper.wasm",
+        name: "flashvesper-cpu",
+        worker: "molstudio-flashvesper-cpu-worker.js",
+        wasm: "molstudio-flashvesper.wasm",
         grid: false,
       },
       {
         name: "trajectory",
         worker: "molstudio-trajectory-worker.js",
         wasm: "molstudio-trajectory.wasm",
+        grid: false,
+      },
+      {
+        name: "crystallography",
+        worker: "molstudio-crystallography-worker.js",
+        wasm: "molstudio-crystallography.wasm",
         grid: false,
       },
     ];

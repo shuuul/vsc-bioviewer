@@ -17,7 +17,7 @@ import { getErrorMessage } from "../../shared/errors";
 
 type Reporter = (message: WebviewToExtensionMessage) => void;
 
-/** The loading surface both viewers provide: MolStudio directly, the classic Mol* viewer via an adapter. */
+/** The MolStudio loading surface the viewer queue runs against. */
 export type ViewerBackend = Pick<
   MolStudio,
   | "plugin"
@@ -27,9 +27,8 @@ export type ViewerBackend = Pick<
   | "loadStructure"
   | "loadVolume"
   | "loadMarkers"
-> & {
-  loadTrajectory?: MolStudio["loadTrajectory"];
-};
+  | "loadTrajectory"
+>;
 
 /**
  * Runs extension load requests against one viewer one at a time and settles each with a
@@ -188,7 +187,10 @@ export class ViewerController {
         return `Loaded structure: ${message.label}`;
       }
       case "loadVolume": {
-        const data = await this.decode(message);
+        // MolStudio reads text SF-CIF through the CIF text parser; passing bytes would
+        // send it through the BinaryCIF parser and fail.
+        const data =
+          message.format === "sfcif" ? await this.decodeText(message) : await this.decode(message);
         await this.withContext(`volume ${message.label}`, () =>
           viewer.loadVolume({ data, label: message.label, format: message.format as VolumeFormat }),
         );
@@ -199,15 +201,10 @@ export class ViewerController {
           this.loadMarkers(viewer, message),
         );
       case "loadTrajectory": {
-        if (!viewer.loadTrajectory) {
-          throw new Error(
-            `Failed to load trajectory ${message.label}: the classic viewer does not support MD trajectories. Switch bioviewer.viewer to studio.`,
-          );
-        }
         const modelData = await this.decodePart(message.model);
         const coordData = await this.decodePart(message.coordinates);
         await this.withContext(`trajectory ${message.label}`, () =>
-          viewer.loadTrajectory!({
+          viewer.loadTrajectory({
             model: {
               data: modelData,
               label: message.model.label,
