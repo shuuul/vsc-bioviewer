@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
-## [Unreleased]
+## [0.8.0](https://github.com/shuuul/vsc-bioviewer/compare/v0.7.3...v0.8.0) (2026-12-21)
 
 - feat!: remove the classic Mol* viewer mode and the `bioviewer.viewer` setting, making the MolStudio workspace the only viewer. Delete the prebuilt Mol* viewer assets, classic webview entry, classic load adapter, marker PLY fallback, built-in viewer introduction, and classic deprecation notices.
 - feat: update MolStudio to 0.4.0 and wire its crystallography wasm engine: open `.mtz` reflection files and `.sfcif`/`.sf` structure-factor mmCIF files to synthesize `2Fo-Fc` and `Fo-Fc` density maps, fetch X-ray electron density for a PDB entry from PDBe/RCSB, and use dual contouring, crystallographic symmetry mates, 3D atom labels and the Coot-style view.
