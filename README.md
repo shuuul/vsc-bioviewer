@@ -130,8 +130,7 @@ BioViewer uses [prek](https://github.com/j178/prek) to run pre-commit checks (li
 
 ## 📄 License
 
-MIT + NO CLAUDE License (MITNC-1.0) - see [LICENSE](LICENSE) for details. The license terms
-come from [OpenAgents, Inc.](https://github.com/OpenAgentsInc/openagents/blob/main/LICENSE).
+[MIT + NO CLAUDE License (MITNC-1.0)](http://www.mitnc.com/) - see [LICENSE](LICENSE) for details.
 
 > **Bundled runtime notice**: MITNC-1.0 applies only to the BioViewer extension host and webview
 > glue source code in this repository. Published builds bundle compiled `@molstudio/core` and
