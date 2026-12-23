@@ -99,6 +99,14 @@ export interface EngineAssetConfig {
   cpuWorkerUrl?: string;
 }
 
+/** The assets of the DAQ engine, which runs on WebGPU or a multi-worker WASM SIMD128 CPU pool. */
+export interface DaqEngineAssetConfig {
+  /** Webview URI of `molstudio-daq.wasm`. */
+  wasmUrl: string;
+  /** Webview URI of `daq-cpu-worker.js` for multi-worker CPU fallback. */
+  cpuWorkerUrl: string;
+}
+
 /** Injected into the webview HTML so the first render already uses the user's settings. */
 export interface WebviewConfig {
   settings: ViewerSettings;
@@ -110,6 +118,7 @@ export interface WebviewConfig {
     flashVesper: EngineAssetConfig;
     trajectory: EngineAssetConfig;
     crystallography: EngineAssetConfig;
+    daq: DaqEngineAssetConfig;
   };
 }
 
@@ -121,6 +130,16 @@ function isEngineAssetConfig(value: unknown): value is EngineAssetConfig {
     typeof value.workerUrl === "string" &&
     value.workerUrl.length > 0 &&
     (value.cpuWorkerUrl === undefined || typeof value.cpuWorkerUrl === "string")
+  );
+}
+
+function isDaqEngineAssetConfig(value: unknown): value is DaqEngineAssetConfig {
+  return (
+    isRecord(value) &&
+    typeof value.wasmUrl === "string" &&
+    value.wasmUrl.length > 0 &&
+    typeof value.cpuWorkerUrl === "string" &&
+    value.cpuWorkerUrl.length > 0
   );
 }
 
@@ -136,7 +155,8 @@ export function isWebviewConfig(value: unknown): value is WebviewConfig {
     isEngineAssetConfig(value.engines.metrics) &&
     isEngineAssetConfig(value.engines.flashVesper) &&
     isEngineAssetConfig(value.engines.trajectory) &&
-    isEngineAssetConfig(value.engines.crystallography)
+    isEngineAssetConfig(value.engines.crystallography) &&
+    isDaqEngineAssetConfig(value.engines.daq)
   );
 }
 

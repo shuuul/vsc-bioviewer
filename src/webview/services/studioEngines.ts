@@ -1,11 +1,13 @@
 import type {
+  ComputeBackend,
   CrystallographyEngineAssets,
-  FlashVesperEngineAssets,
+  DaqEngineAssets,
   MetricsEngineAssets,
   SurfaceEngineAssets,
   TrajectoryEngineAssets,
 } from "@molstudio/core";
-import type { EngineAssetConfig, WebviewConfig } from "../../shared/webviewProtocol";
+import { createFlashVesperBackend, type FlashVesperEngineAssets } from "@molstudio/flashvesper";
+import type { WebviewConfig } from "../../shared/webviewProtocol";
 
 async function fetchAsset(url: string, asset: string): Promise<Response> {
   const response = await fetch(url);
@@ -30,9 +32,10 @@ async function fetchText(url: string, asset: string): Promise<string> {
 export interface StudioEngineAssets {
   surfaceEngine: SurfaceEngineAssets;
   metricsEngine: MetricsEngineAssets;
-  flashVesperEngine: FlashVesperEngineAssets;
   trajectoryEngine: TrajectoryEngineAssets;
   crystallographyEngine: CrystallographyEngineAssets;
+  daqEngine: DaqEngineAssets;
+  computeBackend: ComputeBackend;
 }
 
 interface BlobWorker {
@@ -67,6 +70,7 @@ export async function loadEngineAssets(
     flashVesperCpuWorker,
     trajectoryWorker,
     crystallographyWorker,
+    daqCpuWorker,
   ] = await Promise.all([
     blobWorker(engines.surface.workerUrl, "surface worker"),
     blobWorker(engines.metrics.workerUrl, "metrics worker"),
@@ -76,25 +80,40 @@ export async function loadEngineAssets(
       : Promise.resolve(undefined),
     blobWorker(engines.trajectory.workerUrl, "trajectory worker"),
     blobWorker(engines.crystallography.workerUrl, "crystallography worker"),
+    blobWorker(engines.daq.cpuWorkerUrl, "DAQ CPU worker"),
   ]);
+  const flashVesperAssets = withLazyBytes<FlashVesperEngineAssets>(engines.flashVesper.wasmUrl, {
+    makeWorker: flashVesperWorker.factory,
+    ...(flashVesperCpuWorker
+      ? {
+          // Main-thread orchestration spawns CPU workers through the factory;
+          // inside the orchestrating worker they spawn by URL, which must be same-origin.
+          makeCpuWorker: flashVesperCpuWorker.factory,
+          cpuWorkerUrl: flashVesperCpuWorker.url,
+        }
+      : {}),
+  });
+  const flashVesperBackend = createFlashVesperBackend(flashVesperAssets);
+  // `<StudioWorkspace>` shares one `studioOptions` across tabs; omit `dispose` so
+  // closing one tab does not tear down FlashVESPER for sibling tabs.
+  const computeBackend: ComputeBackend = {
+    simulateMap: (request) => flashVesperBackend.simulateMap!(request),
+    fitToMap: (input, options) => flashVesperBackend.fitToMap!(input, options),
+  };
   return {
-    surfaceEngine: withLazyBytes(engines.surface, { makeWorker: surfaceWorker.factory }),
-    metricsEngine: withLazyBytes(engines.metrics, { makeWorker: metricsWorker.factory }),
-    flashVesperEngine: withLazyBytes(engines.flashVesper, {
-      makeWorker: flashVesperWorker.factory,
-      ...(flashVesperCpuWorker
-        ? {
-            // Main-thread orchestration spawns CPU workers through the factory;
-            // inside the orchestrating worker they spawn by URL, which must be same-origin.
-            makeCpuWorker: flashVesperCpuWorker.factory,
-            cpuWorkerUrl: flashVesperCpuWorker.url,
-          }
-        : {}),
+    surfaceEngine: withLazyBytes(engines.surface.wasmUrl, { makeWorker: surfaceWorker.factory }),
+    metricsEngine: withLazyBytes(engines.metrics.wasmUrl, { makeWorker: metricsWorker.factory }),
+    trajectoryEngine: withLazyBytes(engines.trajectory.wasmUrl, {
+      makeWorker: trajectoryWorker.factory,
     }),
-    trajectoryEngine: withLazyBytes(engines.trajectory, { makeWorker: trajectoryWorker.factory }),
-    crystallographyEngine: withLazyBytes(engines.crystallography, {
+    crystallographyEngine: withLazyBytes(engines.crystallography.wasmUrl, {
       makeWorker: crystallographyWorker.factory,
     }),
+    daqEngine: withLazyBytes(engines.daq.wasmUrl, {
+      makeCpuWorker: daqCpuWorker.factory,
+      cpuWorkerUrl: daqCpuWorker.url,
+    }),
+    computeBackend,
   };
 }
 
@@ -104,8 +123,8 @@ type WithBytes<T> = T & { wasmBytes: Promise<ArrayBuffer> };
  * `wasmBytes` is a getter so the first access — when the engine actually starts — kicks
  * off the download; constructing the options object itself stays cheap.
  */
-function withLazyBytes<T extends object>(config: EngineAssetConfig, assets: T): WithBytes<T> {
-  const load = lazyWasmBytes(config.wasmUrl, "wasm engine");
+function withLazyBytes<T extends object>(wasmUrl: string, assets: T): WithBytes<T> {
+  const load = lazyWasmBytes(wasmUrl, "wasm engine");
   return Object.defineProperty(assets, "wasmBytes", {
     enumerable: true,
     get: () => load(),

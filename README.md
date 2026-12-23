@@ -133,6 +133,16 @@ BioViewer uses [prek](https://github.com/j178/prek) to run pre-commit checks (li
 MIT + NO CLAUDE License (MITNC-1.0) - see [LICENSE](LICENSE) for details. The license terms
 come from [OpenAgents, Inc.](https://github.com/OpenAgentsInc/openagents/blob/main/LICENSE).
 
+> **Bundled runtime notice**: MITNC-1.0 applies only to the BioViewer extension host and webview
+> glue source code in this repository. Published builds bundle compiled `@molstudio/core` and
+> `@molstudio/react` artifacts, which are **proprietary, closed-source software** under the
+> MolStudio Academic and Non-Profit Software License (free for accredited academic and non-profit
+> research only; modifying, decompiling, disassembling, reverse engineering, or commercial use
+> without a separate written license is strictly prohibited). Bundled `@molstudio/flashvesper` is
+> governed by the **Purdue University Academic and Non-Profit Research License** (Kihara Lab;
+> commercial use prohibited without authorization). Optional DAQ cryo-EM validation weights are
+> never bundled and remain subject to Kihara Lab's upstream license when downloaded on demand.
+
 ## 🆘 Support
 
 - [Documentation](https://github.com/shuuul/vsc-bioviewer#readme)

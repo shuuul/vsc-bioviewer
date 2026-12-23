@@ -1,7 +1,7 @@
 {
   "name": "bioviewer",
   "displayName": "BioViewer",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "VSCode Extension for visualizing Biological Macrostructures and Electron Imaging.",
   "categories": [
     "Data Science",
@@ -59,8 +59,9 @@
     "format:check": "oxfmt --check ."
   },
   "dependencies": {
-    "@molstudio/core": "^0.4.0",
-    "@molstudio/react": "^0.4.0",
+    "@molstudio/core": "^0.6.0",
+    "@molstudio/flashvesper": "^0.6.0",
+    "@molstudio/react": "^0.6.0",
     "molstar": "^5.14.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"

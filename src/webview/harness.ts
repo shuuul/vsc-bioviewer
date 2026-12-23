@@ -16,6 +16,7 @@ interface HarnessAssetsConfig {
   flashVesper: { wasmUrl: string; workerUrl: string; cpuWorkerUrl: string };
   trajectory: { wasmUrl: string; workerUrl: string };
   crystallography: { wasmUrl: string; workerUrl: string };
+  daq: { wasmUrl: string; cpuWorkerUrl: string };
 }
 
 declare global {

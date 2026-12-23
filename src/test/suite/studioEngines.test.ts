@@ -77,6 +77,10 @@ suite("Studio engines in the webview", () => {
         wasmUrl: asset("molstudio", "molstudio-crystallography.wasm"),
         workerUrl: asset("webview", "molstudio-crystallography-worker.js"),
       },
+      daq: {
+        wasmUrl: asset("molstudio", "molstudio-daq.wasm"),
+        cpuWorkerUrl: asset("webview", "molstudio-daq-cpu-worker.js"),
+      },
     };
     // Keep the CSP in sync with src/webview/bioviewer.html, plus blob/media for video frames.
     webview.html = `<!DOCTYPE html><html><head>

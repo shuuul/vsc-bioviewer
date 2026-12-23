@@ -594,6 +594,10 @@ export class BioViewerPanel {
             wasmUrl: asset("molstudio", "molstudio-crystallography.wasm"),
             workerUrl: asset("webview", "molstudio-crystallography-worker.js"),
           },
+          daq: {
+            wasmUrl: asset("molstudio", "molstudio-daq.wasm"),
+            cpuWorkerUrl: asset("webview", "molstudio-daq-cpu-worker.js"),
+          },
         },
       };
       values.appCssUri = asset("webview", "app.css");

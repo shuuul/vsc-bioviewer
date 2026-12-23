@@ -43,19 +43,19 @@ const copyResourcesPlugin = {
 };
 
 /** The wasm engines the studio viewer fetches; they are copied to dist/molstudio/. */
-const MOLSTUDIO_WASM_ENGINES = [
+const MOLSTUDIO_CORE_WASM_ENGINES = [
   "molstudio-wasm-engine.wasm",
   "molstudio-metrics.wasm",
-  "molstudio-flashvesper.wasm",
   "molstudio-trajectory.wasm",
   "molstudio-crystallography.wasm",
+  "molstudio-daq.wasm",
 ];
 
 const copyMolstudioWasmPlugin = {
   name: "copy-molstudio-wasm-plugin",
   setup(build) {
     build.onEnd(() => {
-      const sourceDir = path.join(
+      const coreSourceDir = path.join(
         __dirname,
         "node_modules",
         "@molstudio",
@@ -63,11 +63,23 @@ const copyMolstudioWasmPlugin = {
         "dist",
         "assets",
       );
+      const flashvesperSourceDir = path.join(
+        __dirname,
+        "node_modules",
+        "@molstudio",
+        "flashvesper",
+        "dist",
+        "assets",
+      );
       const destDir = path.join(__dirname, "dist", "molstudio");
       fs.mkdirSync(destDir, { recursive: true });
-      for (const file of MOLSTUDIO_WASM_ENGINES) {
-        fs.copyFileSync(path.join(sourceDir, file), path.join(destDir, file));
+      for (const file of MOLSTUDIO_CORE_WASM_ENGINES) {
+        fs.copyFileSync(path.join(coreSourceDir, file), path.join(destDir, file));
       }
+      fs.copyFileSync(
+        path.join(flashvesperSourceDir, "molstudio-flashvesper.wasm"),
+        path.join(destDir, "molstudio-flashvesper.wasm"),
+      );
       console.log("Copied the MolStudio wasm engines to dist/molstudio/");
     });
   },
@@ -139,18 +151,16 @@ async function main() {
         __dirname,
         "node_modules",
         "@molstudio",
-        "core",
+        "flashvesper",
         "dist",
-        "compute",
         "flashvesper-worker.js",
       ),
       "molstudio-flashvesper-cpu-worker": path.join(
         __dirname,
         "node_modules",
         "@molstudio",
-        "core",
+        "flashvesper",
         "dist",
-        "compute",
         "flashvesper-cpu-worker.js",
       ),
       "molstudio-trajectory-worker": path.join(
@@ -170,6 +180,15 @@ async function main() {
         "dist",
         "compute",
         "crystallography-worker.js",
+      ),
+      "molstudio-daq-cpu-worker": path.join(
+        __dirname,
+        "node_modules",
+        "@molstudio",
+        "core",
+        "dist",
+        "compute",
+        "daq-cpu-worker.js",
       ),
     },
     bundle: true,

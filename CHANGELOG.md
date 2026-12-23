@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.9.0](https://github.com/shuuul/vsc-bioviewer/compare/v0.8.0...v0.9.0) (2026-12-23)
+
+- feat: update MolStudio to 0.6.0, adding optional DAQ cryo-EM local validation (`molstudio-daq.wasm` and its multi-worker WASM SIMD128 CPU pool with WebGPU support and on-demand resumable external weights), the Settings dialog for managing built-in academic compute plugins (FlashVESPER and DAQ) and license notices, live transfer progress pills, and hover-linked residue highlighting from metrics profile plots.
+- chore(deps): adopt `@molstudio/flashvesper` (`^0.6.0`) alongside `@molstudio/core` and `@molstudio/react` (`^0.6.0`), wiring FlashVESPER Mode B through `MolStudioOptions.computeBackend` (shared across workspace tabs without tearing down sibling tabs on close) and bundling `molstudio-flashvesper.wasm`, its workers, `molstudio-daq.wasm`, and `molstudio-daq-cpu-worker.js`.
+- docs: clarify in `LICENSE` and `README.md` that MITNC-1.0 covers only the BioViewer extension glue code, while bundled `@molstudio/core` and `@molstudio/react` artifacts are proprietary closed-source software (no modification, decompilation, or reverse engineering; free for academic and non-profit research) and `@molstudio/flashvesper` follows the Purdue University Academic and Non-Profit Research License.
+- test: cover the DAQ engine config in the webview protocol and engine harness tests alongside the extracted `@molstudio/flashvesper` backend.
+
 ## [0.8.0](https://github.com/shuuul/vsc-bioviewer/compare/v0.7.3...v0.8.0) (2026-12-21)
 
 - feat!: remove the classic Mol* viewer mode and the `bioviewer.viewer` setting, making the MolStudio workspace the only viewer. Delete the prebuilt Mol* viewer assets, classic webview entry, classic load adapter, marker PLY fallback, built-in viewer introduction, and classic deprecation notices.
