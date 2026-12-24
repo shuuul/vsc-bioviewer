@@ -4,14 +4,26 @@ import { ViewerController, type ViewerBackend } from "./viewerController";
 
 function makeController() {
   const loadVolume = vi.fn(async () => {});
+  const loadPymolSession = vi.fn(async () => ({ objectIds: ["s1"] }));
+  const loadXrayDensity = vi.fn(async () => ({}));
+  const loadPubChem = vi.fn(async () => "p1");
+  const loadPdbCcd = vi.fn(async () => "c1");
+  const loadSmiles = vi.fn(async () => "m1");
+  const loadEsmAtlas = vi.fn(async () => "e1");
   const backend = {
     plugin: {},
     loadPdb: vi.fn(async () => {}),
     loadAlphaFoldDb: vi.fn(async () => {}),
     loadEmdb: vi.fn(async () => {}),
+    loadXrayDensity,
+    loadPubChem,
+    loadPdbCcd,
+    loadSmiles,
+    loadEsmAtlas,
     loadStructure: vi.fn(async () => {}),
     loadVolume,
     loadMarkers: vi.fn(async () => {}),
+    loadPymolSession,
   } as unknown as ViewerBackend;
   let resolveResult!: (message: WebviewToExtensionMessage) => void;
   const result = new Promise<WebviewToExtensionMessage>((resolve) => {
@@ -22,7 +34,17 @@ function makeController() {
       resolveResult(message);
     }
   });
-  return { controller, result, loadVolume };
+  return {
+    controller,
+    result,
+    loadVolume,
+    loadPymolSession,
+    loadXrayDensity,
+    loadPubChem,
+    loadPdbCcd,
+    loadSmiles,
+    loadEsmAtlas,
+  };
 }
 
 describe("ViewerController volume decoding", () => {
@@ -63,5 +85,33 @@ describe("ViewerController volume decoding", () => {
       label: "reflections",
       format: "mtz",
     });
+  });
+
+  it("hands PyMOL .pse sessions to MolStudio as raw bytes", async () => {
+    const { controller, result, loadPymolSession } = makeController();
+    const bytes = new Uint8Array([0x80, 0x02, 0x7d, 0x2e]);
+    controller.enqueue({
+      command: "loadPymolSession",
+      data: bytes,
+      format: "pse",
+      isCompressed: false,
+      label: "session",
+      target: { mode: "current" },
+      requestId: "r3",
+    });
+    expect(await result).toMatchObject({ command: "loadResult", requestId: "r3", success: true });
+    expect(loadPymolSession).toHaveBeenCalledWith({ data: bytes, label: "session" });
+  });
+
+  it("routes extended database loaders to MolStudio", async () => {
+    const { controller, result, loadPubChem } = makeController();
+    controller.enqueue({
+      command: "loadPubChem",
+      accession: "aspirin",
+      target: { mode: "current" },
+      requestId: "r4",
+    });
+    expect(await result).toMatchObject({ command: "loadResult", requestId: "r4", success: true });
+    expect(loadPubChem).toHaveBeenCalledWith("aspirin");
   });
 });

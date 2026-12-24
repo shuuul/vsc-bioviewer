@@ -24,9 +24,15 @@ export type ViewerBackend = Pick<
   | "loadPdb"
   | "loadAlphaFoldDb"
   | "loadEmdb"
+  | "loadXrayDensity"
+  | "loadPubChem"
+  | "loadPdbCcd"
+  | "loadSmiles"
+  | "loadEsmAtlas"
   | "loadStructure"
   | "loadVolume"
   | "loadMarkers"
+  | "loadPymolSession"
   | "loadTrajectory"
 >;
 
@@ -174,6 +180,31 @@ export class ViewerController {
           viewer.loadEmdb(message.accession),
         );
         return `Loaded EMDB: ${message.accession}`;
+      case "loadXrayDensity":
+        await this.withContext(`X-ray density ${message.accession}`, () =>
+          viewer.loadXrayDensity(message.accession, { includeStructure: true }),
+        );
+        return `Loaded X-ray density: ${message.accession}`;
+      case "loadPubChem":
+        await this.withContext(`PubChem ${message.accession}`, () =>
+          viewer.loadPubChem(message.accession),
+        );
+        return `Loaded PubChem: ${message.accession}`;
+      case "loadPdbCcd":
+        await this.withContext(`PDB CCD ${message.accession}`, () =>
+          viewer.loadPdbCcd(message.accession),
+        );
+        return `Loaded PDB CCD: ${message.accession}`;
+      case "loadSmiles":
+        await this.withContext(`SMILES ${message.accession}`, () =>
+          viewer.loadSmiles(message.accession),
+        );
+        return `Loaded SMILES: ${message.accession}`;
+      case "loadEsmAtlas":
+        await this.withContext(`ESM Atlas ${message.accession}`, () =>
+          viewer.loadEsmAtlas(message.accession),
+        );
+        return `Loaded ESM Atlas: ${message.accession}`;
       case "loadStructure": {
         // Every structure format BioViewer opens is text; Mol* would read bytes as BinaryCIF.
         const data = await this.decodeText(message);
@@ -200,6 +231,13 @@ export class ViewerController {
         return this.withContext(`markers ${message.label}`, () =>
           this.loadMarkers(viewer, message),
         );
+      case "loadPymolSession": {
+        const data = await this.decode(message);
+        await this.withContext(`PyMOL session ${message.label}`, () =>
+          viewer.loadPymolSession({ data, label: message.label }),
+        );
+        return `Loaded PyMOL session: ${message.label}`;
+      }
       case "loadTrajectory": {
         const modelData = await this.decodePart(message.model);
         const coordData = await this.decodePart(message.coordinates);

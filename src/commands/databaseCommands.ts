@@ -9,11 +9,31 @@ interface DatabaseConfig {
 
 const DATABASE_CONFIG: Record<string, DatabaseConfig> = {
   PDB: { placeholder: "Enter PDB ID (e.g. 6giq)", command: "loadPdb" },
+  "X-ray Density (PDB)": {
+    placeholder: "Enter PDB ID for 2Fo-Fc / Fo-Fc maps (e.g. 1cbs)",
+    command: "loadXrayDensity",
+  },
   "AlphaFoldDB (UniProt)": {
     placeholder: "Enter UniProt ID (e.g. P68871)",
     command: "loadAlphaFoldDb",
   },
   EMDB: { placeholder: "Enter EMDB ID (e.g. 1234)", command: "loadEmdb" },
+  "PubChem (CID / Name)": {
+    placeholder: "Enter PubChem CID or name (e.g. 2244 or aspirin)",
+    command: "loadPubChem",
+  },
+  "PDB CCD (Ligand Code)": {
+    placeholder: "Enter 3-letter CCD code (e.g. ATP, HEM)",
+    command: "loadPdbCcd",
+  },
+  "SMILES (3D Conformer)": {
+    placeholder: "Enter SMILES string (e.g. CC(=O)Oc1ccccc1C(=O)O)",
+    command: "loadSmiles",
+  },
+  "ESM Atlas (MGnify ID)": {
+    placeholder: "Enter ESM Atlas MGnify ID (e.g. MGYP001480526517)",
+    command: "loadEsmAtlas",
+  },
 };
 
 export async function openFromDatabase(

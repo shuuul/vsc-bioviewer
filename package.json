@@ -1,7 +1,7 @@
 {
   "name": "bioviewer",
   "displayName": "BioViewer",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "VSCode Extension for visualizing Biological Macrostructures and Electron Imaging.",
   "categories": [
     "Data Science",
@@ -59,9 +59,9 @@
     "format:check": "oxfmt --check ."
   },
   "dependencies": {
-    "@molstudio/core": "^0.6.0",
-    "@molstudio/flashvesper": "^0.6.0",
-    "@molstudio/react": "^0.6.0",
+    "@molstudio/core": "^0.7.0",
+    "@molstudio/flashvesper": "^0.7.0",
+    "@molstudio/react": "^0.7.0",
     "molstar": "^5.14.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
@@ -118,7 +118,7 @@
     "menus": {
       "explorer/context": [
         {
-          "when": "resourcePath =~ /\\.(pdb|cif|mmcif|mcif|bcif|ent|pqr|data|lammps|lammpsdata|map|mrc|ccp4|dsn6|brix|cube|cub|dx|dscif|mtz|sfcif|sf|sdf|sd|mol|mol2|pdbqt|gro|xyz|cmm|psf|prmtop|parm7|top|xtc|trr|dcd|nc|nctraj|ncdf|lammpstrj)(\\.gz)?$/i",
+          "when": "resourcePath =~ /\\.(pdb|cif|mmcif|mcif|bcif|ent|pqr|data|lammps|lammpsdata|map|mrc|ccp4|dsn6|brix|cube|cub|dx|dscif|mtz|sfcif|sf|sdf|sd|mol|mol2|pdbqt|gro|xyz|cmm|pse|psf|prmtop|parm7|top|xtc|trr|dcd|nc|nctraj|ncdf|lammpstrj)(\\.gz)?$/i",
           "command": "bioviewer.openFiles",
           "group": "navigation"
         },

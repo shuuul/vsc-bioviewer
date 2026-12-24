@@ -125,7 +125,7 @@ This file provides guidance to coding agents when working with code in this repo
 
 **Command Modules (`src/commands/*.ts`)**
 
-- `databaseCommands.ts`: database picker + accession prompt + `loadPdb/loadAlphaFoldDb/loadEmdb`
+- `databaseCommands.ts`: database picker + accession prompt + `loadPdb`/`loadXrayDensity`/`loadAlphaFoldDb`/`loadEmdb`/`loadPubChem`/`loadPdbCcd`/`loadSmiles`/`loadEsmAtlas`
 - `fileCommands.ts`: opens files/folders into the active viewer tab or a fresh titled tab (recursive folder scan via `vscode.workspace.fs.readDirectory`), file reading, and command dispatch
 - `fileTypes.ts`: supported extension list, open dialog filters, supported-filename matching, file format/command mapping
 - `types.ts`: shared command argument typings
@@ -153,8 +153,9 @@ This file provides guidance to coding agents when working with code in this repo
 
 **Structure and Volume/Map Files**: Read as bytes and posted as a `Uint8Array` (VS Code transfers typed arrays without re-encoding); the webview decodes structures to text (Mol* would read bytes as BinaryCIF) and passes maps as bytes, labeled by filename
 **Crystallographic Structure Factors**: `.mtz` files load as bytes through `MolStudio.loadVolume`/`loadMtz`; `.sfcif`/`.sf` files are decoded to text in the webview because MolStudio's structure-factor loader uses the CIF text parser for them. Both synthesize `2Fo-Fc` and `Fo-Fc` volumes through the bundled `molstudio-crystallography.wasm` worker.
+**PyMOL Sessions (`.pse` / `.pse.gz`)**: Read as raw bytes and handed to `MolStudio.loadPymolSession` (sandboxed read-only Python Pickle parser; embedded Python is never executed)
 **Compressed Files (.gz)**: Automatically detected and decompressed in browser for bandwidth efficiency
-**Database Loading**: `MolStudio.loadPdb/loadAlphaFoldDb/loadEmdb` (PDBe, AlphaFold DB, EMDB)
+**Database Loading**: `MolStudio.loadPdb`, `loadXrayDensity`, `loadAlphaFoldDb`, `loadEmdb`, `loadPubChem`, `loadPdbCcd`, `loadSmiles`, and `loadEsmAtlas`
 
 ### Memory Management Strategy
 
@@ -213,7 +214,7 @@ runs on the **local** machine. Data placement is a deliberate trade-off:
 
 - Bundles extension code into `dist/extension.js` and the React webview into `dist/webview/app.js` + `app.css`
 - Bundles the Mol* modules MolStudio imports into `app.js` and the MolStudio stylesheet into `app.css` (no separate Mol* runtime, no CDN)
-- Bundles the six MolStudio compute workers (surface, metrics, FlashVESPER, FlashVESPER CPU, trajectory, crystallography) as single-file module workers in `dist/webview/` and copies the five wasm engines to `dist/molstudio/`
+- Bundles the seven MolStudio compute workers (surface, metrics, FlashVESPER, FlashVESPER CPU, trajectory, crystallography, DAQ CPU) as single-file module workers in `dist/webview/` and copies the six wasm engines to `dist/molstudio/`
 - Copies the webview HTML template and resources to dist/
 - Supports watch mode for development with problem matcher integration
 

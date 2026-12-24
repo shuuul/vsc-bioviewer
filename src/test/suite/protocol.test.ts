@@ -123,6 +123,43 @@ suite("BioViewer Load Protocol", () => {
     assert.ok(!isWebviewToExtensionMessage({ command: "openFiles", tabId: 2 }));
   });
 
+  test("Validates extended database and PyMOL session load messages", () => {
+    const target = { mode: "current" as const };
+    for (const command of [
+      "loadXrayDensity",
+      "loadPubChem",
+      "loadPdbCcd",
+      "loadSmiles",
+      "loadEsmAtlas",
+    ]) {
+      assert.ok(
+        isExtensionToWebviewMessage({ command, accession: "1cbs", target, requestId: "1" }),
+      );
+    }
+    assert.ok(
+      isExtensionToWebviewMessage({
+        command: "loadPymolSession",
+        data: new Uint8Array([0x80, 0x02]),
+        format: "pse",
+        isCompressed: false,
+        label: "scene",
+        target,
+        requestId: "2",
+      }),
+    );
+    assert.ok(
+      !isExtensionToWebviewMessage({
+        command: "loadPymolSession",
+        data: new Uint8Array([0x80, 0x02]),
+        format: "pdb",
+        isCompressed: false,
+        label: "scene",
+        target,
+        requestId: "3",
+      }),
+    );
+  });
+
   test("The webview config requires every engine's assets", () => {
     const engine = {
       wasmUrl: "https://test.invalid/wasm",

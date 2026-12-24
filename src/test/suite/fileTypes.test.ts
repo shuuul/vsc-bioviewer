@@ -39,8 +39,21 @@ suite("BioViewer File Types Test Suite", () => {
     }
   });
 
-  test("Should expose marker file filters", () => {
+  test("Should expose marker and session file filters", () => {
     assert.deepStrictEqual(buildFileFilters()["Marker Files"], ["cmm", "cmm.gz"]);
+    assert.deepStrictEqual(buildFileFilters()["Session Files"], ["pse", "pse.gz"]);
+    assert.deepStrictEqual(getFileConfig("scene.pse"), {
+      command: "loadPymolSession",
+      format: "pse",
+      label: "scene",
+      isCompressed: false,
+    });
+    assert.deepStrictEqual(getFileConfig("scene.pse.gz"), {
+      command: "loadPymolSession",
+      format: "pse",
+      label: "scene",
+      isCompressed: true,
+    });
   });
 
   test("Should classify volume and crystallographic data files", () => {
@@ -108,6 +121,8 @@ suite("BioViewer File Types Test Suite", () => {
     assert.ok(isSupportedFileName("map.mrc.gz"));
     assert.ok(isSupportedFileName("density.mtz"));
     assert.ok(isSupportedFileName("structure-factor.sf.gz"));
+    assert.ok(isSupportedFileName("workspace.pse"));
+    assert.ok(isSupportedFileName("workspace.pse.gz"));
     assert.ok(!isSupportedFileName("notes.txt"));
     assert.ok(!isSupportedFileName("pdb"));
   });

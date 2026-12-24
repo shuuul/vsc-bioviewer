@@ -1,5 +1,13 @@
-export type DatabaseCommand = "loadPdb" | "loadAlphaFoldDb" | "loadEmdb";
-export type FileLoadCommand = "loadStructure" | "loadVolume" | "loadMarkers";
+export type DatabaseCommand =
+  | "loadPdb"
+  | "loadAlphaFoldDb"
+  | "loadEmdb"
+  | "loadXrayDensity"
+  | "loadPubChem"
+  | "loadPdbCcd"
+  | "loadSmiles"
+  | "loadEsmAtlas";
+export type FileLoadCommand = "loadStructure" | "loadVolume" | "loadMarkers" | "loadPymolSession";
 
 export interface FileLoad {
   command: FileLoadCommand;
@@ -282,14 +290,21 @@ export function isExtensionToWebviewMessage(value: unknown): value is ExtensionT
     case "loadPdb":
     case "loadAlphaFoldDb":
     case "loadEmdb":
+    case "loadXrayDensity":
+    case "loadPubChem":
+    case "loadPdbCcd":
+    case "loadSmiles":
+    case "loadEsmAtlas":
       return hasString(value, "accession") && isLoadTarget(value.target);
     case "loadStructure":
     case "loadVolume":
     case "loadMarkers":
+    case "loadPymolSession":
       return (
         value.data instanceof Uint8Array &&
         hasString(value, "format") &&
         (value.command !== "loadMarkers" || value.format === "cmm") &&
+        (value.command !== "loadPymolSession" || value.format === "pse") &&
         typeof value.isCompressed === "boolean" &&
         hasString(value, "label") &&
         isLoadTarget(value.target)

@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.10.0](https://github.com/shuuul/vsc-bioviewer/compare/v0.9.0...v0.10.0) (2026-12-24)
+
+- feat: update MolStudio to 0.7.0, adding off-thread WASM Molecular/Gaussian surfaces, named selections & pocket zones, non-covalent interactions, 3D measurements & callout labels, auto-derived export colorbars, Coulombic ESP/MLP/field mapping, conformational morphing, Saved Scenes & keyframe storyboards, clipping planes with GPU surface capping & 2D/3D slices, Cryo-EM presentation & RELION/CryoSPARC tools, volume arithmetic & SASA/BSA, docking pose browser & 3D Move Model, real-space Jiggle Fit/waters/pockets/2D ligand diagrams/XL-MS, and the `Cmd+K` command palette.
+- feat: open sandboxed read-only PyMOL `.pse` / `.pse.gz` sessions from the Explorer menu, file picker, and folder opens, and add X-ray Density, PubChem, PDB CCD, SMILES 3D, and ESM Atlas to `BioViewer: Open Structure from Database`.
+- chore(deps): bump `@molstudio/core`, `@molstudio/flashvesper`, and `@molstudio/react` to `^0.7.0` and refresh the bundled WASM modules and worker scripts.
+- test: cover `.pse` session loading and the extended database commands in file-type, protocol, and webview controller tests.
+
 ## [0.9.0](https://github.com/shuuul/vsc-bioviewer/compare/v0.8.0...v0.9.0) (2026-12-23)
 
 - feat: update MolStudio to 0.6.0, adding optional DAQ cryo-EM local validation (`molstudio-daq.wasm` and its multi-worker WASM SIMD128 CPU pool with WebGPU support and on-demand resumable external weights), the Settings dialog for managing built-in academic compute plugins (FlashVESPER and DAQ) and license notices, live transfer progress pills, and hover-linked residue highlighting from metrics profile plots.

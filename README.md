@@ -11,18 +11,12 @@ A powerful Visual Studio Code extension for visualizing biological structures an
 
 ## ✨ Key Features
 
-- **🧭 Focused Viewer Interface**: An objects list and a per-object inspector (representation, color, opacity, focus) built with [MolStudio](https://www.npmjs.com/package/@molstudio/react), replacing the full Mol* control panels; follows the VS Code light/dark theme and display language
-- **🗂️ Workspace Tabs**: Everything opens in one BioViewer panel; files, folders and database entries become viewer tabs you can rename, close, and compare side-by-side in a camera-synced Split View. Objects can be moved or duplicated across tabs from the objects panel's context menu, and closing a tab fails its in-flight and queued loads loudly instead of leaving them hanging
-- **🧬 Structure Analysis**: Superpose structures (US-align, TM-align, sequence-guided), fit models into cryo-EM maps with FlashVESPER, simulate density maps, and evaluate validation metrics — prediction confidence (pLDDT/PAE), map–model fit (Q-score, CC, FSC), structure comparison (lDDT, DockQ), and stereochemistry (clashscore, Ramachandran)
-- **🧪 Crystallographic Density**: Load MTZ and structure-factor mmCIF files, or fetch X-ray electron density for a PDB entry, to inspect 2Fo-Fc and Fo-Fc maps with dual contouring, crystal symmetry mates, atom labels, and a Coot-style view
-- **🎞️ Trajectories and Animations**: Load MD trajectories with interactive RMSD/RMSF/Rg plots, play multi-frame structures, and export turntable animations as MP4, WebM, or PNG sequences — saved through the VS Code save dialog like images
-- **🖼️ Publication Image Export**: Export PNG, TIFF, or JPEG at a chosen physical size and PPI, saved through the VS Code save dialog
-- **🗺️ Volume and Density Maps**: Open MRC, MAP, CCP4, DSN6/BRIX, Cube, DX, DSCIF, MTZ, and SF-CIF density files
-- **🌐 Remote SSH Ready**: Files are sent to the viewer as raw bytes, and `.gz` files stay compressed until the viewer unpacks them
-- **📦 Compression Support**: Automatic .gz file handling saves bandwidth - especially valuable for remote connections
-- **🧬 Multiple Formats**: PDB, mmCIF, and all standard structural biology file formats
-- **📍 Marker Overlays**: Chimera `.cmm` marker models render prompt points and marker links on top of loaded maps or structures
-- **🔗 Database Integration**: Direct access to PDB, AlphaFold, and EMDB databases
+- **🧭 Focused Workspace & Command Palette**: Objects list, per-object inspector, multi-tab workspace with camera-synced Split View, `Cmd+K` / `Ctrl+K` command palette with session script log, and VS Code light/dark theme & locale sync
+- **🎨 Surfaces, Selections & Annotations**: 11 representations (including off-thread WASM Molecular & Gaussian surfaces), named selections & pocket zones, Coulombic ESP / lipophilicity MLP / external `.dx`/`.cube`/`.mrc` field mapping, 5-class non-covalent interactions, 3D distance/angle/dihedral measurements, and custom residue callout labels
+- **🧬 Structure Analysis & Modeling**: US-align/TM-align superposition, WASM conformational morphing, biological assemblies, `.pdbqt`/`.sdf` docking pose browser & 3D Move Model, real-space Jiggle Fit, water finding/checking, pocket detection, 2D SVG ligand diagrams, XL-MS crosslinks, and validation metrics (pLDDT/PAE, Q-score/CC/FSC, lDDT/DockQ, stereochemistry, optional DAQ)
+- **🧪 Cryo-EM & Crystallography**: FlashVESPER Mode B map fitting, RELION `.star`/CryoSPARC `.cs`/`.mrcs` 2D class browser & orientation diagnostics, Hide Dust, Color Zone/Sample/Radial, volume arithmetic & enclosed MW/SASA, MTZ/SF-CIF & PDBe X-ray 2Fo-Fc/Fo-Fc maps with dual contouring, symmetry mates, and Coot-style view
+- **✂️ Clipping, Slices, Storyboards & Exports**: Camera Z-slab, 6 clipping planes with GPU solid interior capping, 2D/3D orthogonal volume slices, Saved Scenes & keyframe storyboards, MD trajectory playback (RMSD/RMSF/Rg), and publication PNG/TIFF/JPEG (with auto-derived colorbars), MP4/WebM, 3D geometry, and Blender exports
+- **🌐 Remote SSH & Broad Format Support**: Streams raw/gzipped bytes over SSH, opens standard structures, volumes, trajectories, `.cmm` markers, and sandboxed read-only PyMOL `.pse` sessions, and fetches from PDB, X-ray Density, AlphaFold DB, EMDB, PubChem, PDB CCD, SMILES 3D, and ESM Atlas
 
 ## 📸 Screenshots
 
@@ -41,11 +35,11 @@ A powerful Visual Studio Code extension for visualizing biological structures an
 
 ### Commands (Command Palette: `Ctrl+Shift+P` / `Cmd+Shift+P`)
 
-| Command                                   | Description                                                          |
-| ----------------------------------------- | -------------------------------------------------------------------- |
-| `BioViewer: Open Structure from Database` | Load from PDB, AlphaFold, or EMDB into the active viewer tab         |
-| `BioViewer: Open Files`                   | Open selected files in the active viewer tab                         |
-| `BioViewer: Open Folder`                  | Load all supported files from a directory into the active viewer tab |
+| Command                                   | Description                                                                                                            |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `BioViewer: Open Structure from Database` | Load from PDB, X-ray Density, AlphaFold DB, EMDB, PubChem, PDB CCD, SMILES 3D, or ESM Atlas into the active viewer tab |
+| `BioViewer: Open Files`                   | Open selected files in the active viewer tab                                                                           |
+| `BioViewer: Open Folder`                  | Load all supported files from a directory into the active viewer tab                                                   |
 
 All structures open in one BioViewer panel. MolStudio organizes them in its own workspace tabs: every open command loads into the active viewer tab, and opens a tab titled after the files or accession when none exists. Double-click a tab to rename it, right-click it for Split View to compare two scenes with synchronized cameras, and use the "+" button or a tab's viewer menu to open more files or load a trajectory into a tab. Right-click an object in the objects panel to move or duplicate it into another tab — useful for splitting a busy scene into a Split View comparison.
 
@@ -59,6 +53,7 @@ All structures open in one BioViewer panel. MolStudio organizes them in its own 
 | **Small Molecules**       | `.sdf`, `.sd`, `.mol`, `.mol2`, `.pdbqt`                                                                      |
 | **MD Trajectories**       | `.psf`, `.prmtop`, `.parm7`, `.top`, `.xtc`, `.trr`, `.dcd`, `.nc`, `.nctraj`, `.ncdf`, `.lammpstrj`          |
 | **Marker Models**         | `.cmm`                                                                                                        |
+| **Sessions**              | `.pse` (sandboxed read-only PyMOL sessions)                                                                   |
 | **Compressed**            | All above formats with `.gz` compression                                                                      |
 
 ### CMM Marker Models

@@ -55,6 +55,11 @@ const FILE_KINDS: FileKind[] = [
     command: "loadMarkers",
     formats: { cmm: "cmm" },
   },
+  {
+    group: "Session Files",
+    command: "loadPymolSession",
+    formats: { pse: "pse" },
+  },
 ];
 
 const TRAJECTORY_TOPOLOGY_FORMATS: Record<string, { format: string; isBinary: boolean }> = {
