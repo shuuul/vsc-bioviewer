@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
-## Unreleased
+## [0.10.1](https://github.com/shuuul/vsc-bioviewer/compare/v0.10.0...v0.10.1) (2026-12-24)
 
 - perf: lower the remote-session gzip threshold from 1 MiB to 16 KiB (level 6) across file opens, trajectory parts, and the workspace file browser (`_readFile`), reducing transfer size for medium and large structures/maps over SSH/WSL.
 
