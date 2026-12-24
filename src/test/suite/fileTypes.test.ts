@@ -1,6 +1,6 @@
 import * as assert from "assert";
 import { buildFileFilters, getFileConfig, isSupportedFileName } from "../../commands/fileTypes";
-import { shouldCompressForRemote } from "../../commands/fileCommands";
+import { REMOTE_GZIP_MIN_BYTES, shouldCompressForRemote } from "../../shared/remoteTransfer";
 
 suite("BioViewer File Types Test Suite", () => {
   test("Should recognize CMM marker files", () => {
@@ -129,16 +129,16 @@ suite("BioViewer File Types Test Suite", () => {
 });
 
 suite("BioViewer Remote Transfer Test Suite", () => {
-  test("Large uncompressed files compress only in remote sessions", () => {
-    const mb = 1024 * 1024;
+  test("Uncompressed files >= 16 KiB compress only in remote sessions", () => {
+    const threshold = REMOTE_GZIP_MIN_BYTES;
     // Local sessions never compress: compute and display both happen locally anyway.
-    assert.strictEqual(shouldCompressForRemote(undefined, false, 4 * mb), false);
-    assert.strictEqual(shouldCompressForRemote("", false, 4 * mb), false);
-    // Remote sessions compress large uncompressed payloads crossing the network.
-    assert.strictEqual(shouldCompressForRemote("ssh-remote", false, 4 * mb), true);
-    assert.strictEqual(shouldCompressForRemote("ssh-remote", false, mb), true);
+    assert.strictEqual(shouldCompressForRemote(undefined, false, 4 * threshold), false);
+    assert.strictEqual(shouldCompressForRemote("", false, 4 * threshold), false);
+    // Remote sessions compress uncompressed payloads at or above 16 KiB crossing the network.
+    assert.strictEqual(shouldCompressForRemote("ssh-remote", false, 4 * threshold), true);
+    assert.strictEqual(shouldCompressForRemote("ssh-remote", false, threshold), true);
     // Small files and already-compressed inputs go as-is.
-    assert.strictEqual(shouldCompressForRemote("ssh-remote", false, mb - 1), false);
-    assert.strictEqual(shouldCompressForRemote("ssh-remote", true, 4 * mb), false);
+    assert.strictEqual(shouldCompressForRemote("ssh-remote", false, threshold - 1), false);
+    assert.strictEqual(shouldCompressForRemote("ssh-remote", true, 4 * threshold), false);
   });
 });

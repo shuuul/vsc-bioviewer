@@ -4,6 +4,7 @@ import * as vscode from "vscode";
 import { gzip } from "zlib";
 import { BioViewerPanel } from "../panels/BioViewerPanel";
 import { getErrorMessage } from "../shared/errors";
+import { REMOTE_GZIP_LEVEL, shouldCompressForRemote } from "../shared/remoteTransfer";
 import {
   buildFileFilters,
   getFileConfig,
@@ -106,27 +107,7 @@ function newBatchId(): string {
   return `batch-${++nextBatchId}`;
 }
 
-/** Remote sessions gzip uncompressed files above this size before sending them to the local viewer. */
-const REMOTE_GZIP_MIN_BYTES = 1024 * 1024;
 const gzipAsync = promisify(gzip);
-
-/**
- * The webview runs on the local machine, so in a remote session every byte crosses the network:
- * large uncompressed payloads are gzipped on the remote host and unpacked in the browser.
- * Already-compressed inputs and small files go as-is, since recompression costs more than it saves.
- */
-export function shouldCompressForRemote(
-  remoteName: string | undefined,
-  isCompressed: boolean,
-  byteLength: number,
-): boolean {
-  return (
-    remoteName !== undefined &&
-    remoteName !== "" &&
-    !isCompressed &&
-    byteLength >= REMOTE_GZIP_MIN_BYTES
-  );
-}
 
 /** Reads a file into the load request the viewer expects. */
 async function readFileLoad(
@@ -142,7 +123,7 @@ async function readFileLoad(
   const bytes = await vscode.workspace.fs.readFile(fileUri);
   const sizeMB = (bytes.byteLength / (1024 * 1024)).toFixed(2);
   if (shouldCompressForRemote(vscode.env.remoteName, fileConfig.isCompressed, bytes.byteLength)) {
-    const compressed = await gzipAsync(bytes, { level: 1 });
+    const compressed = await gzipAsync(bytes, { level: REMOTE_GZIP_LEVEL });
     outputChannel.appendLine(
       `read file: ${fileName} (${sizeMB} MB, sending ${(compressed.byteLength / (1024 * 1024)).toFixed(2)} MB gzip)`,
     );
@@ -157,7 +138,7 @@ function plainBytes(bytes: Uint8Array): Uint8Array {
   return new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 }
 
-/** Reads one topology or coordinate part of an MD trajectory, gzipping >1 MB in remote sessions. */
+/** Reads one topology or coordinate part of an MD trajectory, gzipping >=16 KiB in remote sessions. */
 async function readTrajectoryPart(
   fileUri: vscode.Uri,
   info: TrajectoryFileInfo,
@@ -167,7 +148,7 @@ async function readTrajectoryPart(
   const bytes = await vscode.workspace.fs.readFile(fileUri);
   const sizeMB = (bytes.byteLength / (1024 * 1024)).toFixed(2);
   if (shouldCompressForRemote(vscode.env.remoteName, info.isCompressed, bytes.byteLength)) {
-    const compressed = await gzipAsync(bytes, { level: 1 });
+    const compressed = await gzipAsync(bytes, { level: REMOTE_GZIP_LEVEL });
     outputChannel.appendLine(
       `read trajectory part: ${fileName} (${sizeMB} MB, sending ${(compressed.byteLength / (1024 * 1024)).toFixed(2)} MB gzip)`,
     );

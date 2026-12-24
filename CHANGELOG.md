@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## Unreleased
+
+- perf: lower the remote-session gzip threshold from 1 MiB to 16 KiB (level 6) across file opens, trajectory parts, and the workspace file browser (`_readFile`), reducing transfer size for medium and large structures/maps over SSH/WSL.
+
 ## [0.10.0](https://github.com/shuuul/vsc-bioviewer/compare/v0.9.0...v0.10.0) (2026-12-24)
 
 - feat: update MolStudio to 0.7.0, adding off-thread WASM Molecular/Gaussian surfaces, named selections & pocket zones, non-covalent interactions, 3D measurements & callout labels, auto-derived export colorbars, Coulombic ESP/MLP/field mapping, conformational morphing, Saved Scenes & keyframe storyboards, clipping planes with GPU surface capping & 2D/3D slices, Cryo-EM presentation & RELION/CryoSPARC tools, volume arithmetic & SASA/BSA, docking pose browser & 3D Move Model, real-space Jiggle Fit/waters/pockets/2D ligand diagrams/XL-MS, and the `Cmd+K` command palette.

@@ -6,6 +6,7 @@ import * as os from "os";
 import * as path from "path";
 import * as crypto from "crypto";
 import { getErrorMessage } from "../shared/errors";
+import { REMOTE_GZIP_LEVEL, shouldCompressForRemote } from "../shared/remoteTransfer";
 import {
   isViewerSettings,
   isWebviewToExtensionMessage,
@@ -318,17 +319,16 @@ export class BioViewerPanel {
     }
   }
 
-  /** Reads a workspace/remote file for MolStudio's file browser, gzipping >1 MB in remote sessions. */
+  /** Reads a workspace/remote file for MolStudio's file browser, gzipping >=16 KiB in remote sessions. */
   private async _readFile(requestId: string, filePath: string): Promise<void> {
     const reply = (message: ExtensionToWebviewMessage): void => {
       void this._panel.webview.postMessage(message);
     };
     try {
       const bytes = await vscode.workspace.fs.readFile(vscode.Uri.file(filePath));
-      const isRemote = Boolean(vscode.env.remoteName);
       const alreadyGz = filePath.toLowerCase().endsWith(".gz");
-      if (isRemote && !alreadyGz && bytes.byteLength >= 1024 * 1024) {
-        const compressed = await gzipAsync(bytes, { level: 1 });
+      if (shouldCompressForRemote(vscode.env.remoteName, alreadyGz, bytes.byteLength)) {
+        const compressed = await gzipAsync(bytes, { level: REMOTE_GZIP_LEVEL });
         reply({
           command: "readFileResult",
           requestId,

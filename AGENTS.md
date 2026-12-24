@@ -144,7 +144,7 @@ This file provides guidance to coding agents when working with code in this repo
 ### Data Flow Architecture
 
 1. **User Interaction** → VS Code commands (Command Palette/Context Menu)
-2. **File Processing** → Extension reads the file (prefetching the next one in a batch) and, in remote sessions, gzips uncompressed files over 1 MB
+2. **File Processing** → Extension reads the file (prefetching the next one in a batch) and, in remote sessions, gzips uncompressed files at or above 16 KiB (level 6)
 3. **Message Passing** → Extension sends structured data to webview via postMessage
 4. _*Mol* Loading_* → Webview processes commands and loads data through MolStudio
 5. **Feedback Loop** → Webview returns a correlated success/failure result after loading; the extension settles the command and reports batch counts
@@ -172,8 +172,8 @@ runs on the **local** machine. Data placement is a deliberate trade-off:
 - **Structure/volume bytes cross the network once** from the remote host to the local viewer.
   Rendering (WebGL) is impossible on the remote host, and every interactive frame, iso-level drag,
   and camera move needs the data locally, so re-sending per interaction would cost far more than
-  the one-time transfer. This is why uncompressed files over 1 MB are gzipped on the remote host
-  before transfer and `.gz` files stay compressed until the webview unpacks them.
+  the one-time transfer. This is why uncompressed files at or above 16 KiB are gzipped (level 6)
+  on the remote host before transfer and `.gz` files stay compressed until the webview unpacks them.
 - **Cpu-heavy analysis (metrics kernels, FlashVESPER fitting, surface extraction) currently also
   runs locally** in the webview's wasm workers. For very large maps this is not ideal: the map
   crosses the network anyway for display, so the compute input is already local; moving compute
