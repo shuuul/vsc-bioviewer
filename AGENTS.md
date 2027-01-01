@@ -119,7 +119,7 @@ This file provides guidance to coding agents when working with code in this repo
 
 - One singleton panel (`getOrCreate`): MolStudio organizes structures in its own workspace tabs inside that one panel, so every open command reveals it instead of spawning editor tabs or another window
 - Handles secure webview communication with message filtering
-- Implements ready-state management and correlated load acknowledgements; commands wait for Mol* completion and reject failed loads
+- Implements ready-state management and correlated load acknowledgements; commands wait for MolStudio completion and reject failed loads
 - Injects webview asset URIs, security context (CSP, nonces) and the initial `WebviewConfig` (persisted viewer settings + VS Code display language + wasm engine asset URLs)
 - Persists viewer settings (language, custom colors) in `globalState`, saves exported images via `showSaveDialog`, and forwards the viewer's "Open file" action (scoped to its workspace tab) to `bioviewer.openFiles`
 
@@ -132,7 +132,7 @@ This file provides guidance to coding agents when working with code in this repo
 
 **React Webview (`src/webview/main.tsx`, `src/webview/App.tsx`, `src/webview/hooks/*`, `src/webview/services/*`)**
 
-- The UI is `<StudioWorkspace>` from the published `@molstudio/react` package (Mol* v5.14.0 via `@molstudio/core`): browser-style workspace tabs with Split View, driven imperatively through the `StudioWorkspaceHandle` ref; BioViewer only supplies theme, locale, settings, engine assets and `saveFile`
+- The UI is `<StudioWorkspace>` from the published `@molstudio/react` package (MolStudio 0.8.0 `@molstudio/core`, a C++20/WASM scene engine rendered with WebGPU or WebGL2): browser-style workspace tabs with Split View, driven imperatively through the `StudioWorkspaceHandle` ref; BioViewer only supplies theme, locale, settings, engine assets (including the `molstudio-scene.wasm` URL passed as `wasm`) and `saveFile`
 - `services/extensionBridge.ts`: extension messaging: routes loads into the workspace sink once it is attached, reports startup failures (`startupFailed` rejects the panel's readiness), correlates image saves
 - `services/workspaceController.ts`: MolStudio's load sink — routes each load by its protocol `target` (`current` loads into the active tab, replacing the untouched initial tab with a tab titled after the batch and opening a titled tab when none exists; `new` opens a workspace tab shared by the whole batch; `tab` targets a viewer-initiated load; batches are pinned to one tab after the first load) into per-tab serial `ViewerController`s; closing a tab disposes its controller so queued loads fail at once and in-flight loads fail when the viewer settles. Unit-tested with vitest (`npm run test:unit`)
 - `services/vscodeTheme.ts`: reads the VS Code body theme class and watches it; `hooks/useVsCodeTheme.ts` feeds it to the Studio theme
@@ -146,14 +146,15 @@ This file provides guidance to coding agents when working with code in this repo
 1. **User Interaction** → VS Code commands (Command Palette/Context Menu)
 2. **File Processing** → Extension reads the file (prefetching the next one in a batch) and, in remote sessions, gzips uncompressed files at or above 16 KiB (level 6)
 3. **Message Passing** → Extension sends structured data to webview via postMessage
-4. _*Mol* Loading_* → Webview processes commands and loads data through MolStudio
+4. _\*MolStudio Loading_* → Webview processes commands and loads data through MolStudio
 5. **Feedback Loop** → Webview returns a correlated success/failure result after loading; the extension settles the command and reports batch counts
 
 ### File Format Handling
 
-**Structure and Volume/Map Files**: Read as bytes and posted as a `Uint8Array` (VS Code transfers typed arrays without re-encoding); the webview decodes structures to text (Mol* would read bytes as BinaryCIF) and passes maps as bytes, labeled by filename
+**Structure and Volume/Map Files**: Read as bytes and posted as a `Uint8Array` (VS Code transfers typed arrays without re-encoding); the webview decodes structures to text and passes maps as bytes, labeled by filename
 **Crystallographic Structure Factors**: `.mtz` files load as bytes through `MolStudio.loadVolume`/`loadMtz`; `.sfcif`/`.sf` files are decoded to text in the webview because MolStudio's structure-factor loader uses the CIF text parser for them. Both synthesize `2Fo-Fc` and `Fo-Fc` volumes through the bundled `molstudio-crystallography.wasm` worker.
 **PyMOL Sessions (`.pse` / `.pse.gz`)**: Read as raw bytes and handed to `MolStudio.loadPymolSession` (sandboxed read-only Python Pickle parser; embedded Python is never executed)
+**MolViewSpec (`.mvsj` / `.mvsx`, including `.gz`)**: `.mvsj` JSON is decoded to text and `.mvsx` ZIP archives stay as bytes; both load through `MolStudio.loadMolViewSpec`
 **Compressed Files (.gz)**: Automatically detected and decompressed in browser for bandwidth efficiency
 **Database Loading**: `MolStudio.loadPdb`, `loadXrayDensity`, `loadAlphaFoldDb`, `loadEmdb`, `loadPubChem`, `loadPdbCcd`, `loadSmiles`, and `loadEsmAtlas`
 
@@ -166,11 +167,11 @@ This file provides guidance to coding agents when working with code in this repo
 ### Remote Sessions: Where Compute Runs
 
 In a remote session (SSH, containers, WSL) the extension host and workspace files live on the
-remote machine, but the webview — and therefore Mol*, rendering, and every wasm compute engine —
+remote machine, but the webview — and therefore MolStudio, rendering, and every wasm compute engine —
 runs on the **local** machine. Data placement is a deliberate trade-off:
 
 - **Structure/volume bytes cross the network once** from the remote host to the local viewer.
-  Rendering (WebGL) is impossible on the remote host, and every interactive frame, iso-level drag,
+  GPU rendering is impossible on the remote host, and every interactive frame, iso-level drag,
   and camera move needs the data locally, so re-sending per interaction would cost far more than
   the one-time transfer. This is why uncompressed files at or above 16 KiB are gzipped (level 6)
   on the remote host before transfer and `.gz` files stay compressed until the webview unpacks them.
@@ -203,7 +204,7 @@ runs on the **local** machine. Data placement is a deliberate trade-off:
 
 - `npm run test` (vscode-test) runs locally; there is no automated remote-SSH harness. Remote
   behavior is covered indirectly: the gzip-transfer path is covered by the vscode-test suite
-  (`Should load uppercase gzip files through the viewer`) and the >1 MB compression gate is
+  (`Should load uppercase gzip files through the viewer`) and the 16 KiB compression gate is
   exercised by reading `vscode.env.remoteName`, which the local test host never sets — so the
   remote compression branch currently has **no** automated coverage. When changing transfer or
   compute placement, test manually in a real remote session (or document why not).
@@ -213,8 +214,8 @@ runs on the **local** machine. Data placement is a deliberate trade-off:
 **esbuild Configuration**:
 
 - Bundles extension code into `dist/extension.js` and the React webview into `dist/webview/app.js` + `app.css`
-- Bundles the Mol* modules MolStudio imports into `app.js` and the MolStudio stylesheet into `app.css` (no separate Mol* runtime, no CDN)
-- Bundles the seven MolStudio compute workers (surface, metrics, FlashVESPER, FlashVESPER CPU, trajectory, crystallography, DAQ CPU) as single-file module workers in `dist/webview/` and copies the six wasm engines to `dist/molstudio/`
+- Bundles the MolStudio modules BioViewer imports into `app.js` and the MolStudio stylesheet into `app.css` (no separate runtime, no CDN)
+- Bundles the seven MolStudio compute workers (surface, metrics, FlashVESPER, FlashVESPER CPU, trajectory, crystallography, DAQ CPU) as single-file module workers in `dist/webview/` and copies the seven wasm modules (the scene reactor plus the six compute engines) to `dist/assets/` (MolStudio's default `../assets/` resolution)
 - Copies the webview HTML template and resources to dist/
 - Supports watch mode for development with problem matcher integration
 
@@ -258,7 +259,7 @@ All extension-side logs follow these rules:
 - Use the shared `BioViewer` output channel and `appendLine()` for extension logs
 - Test with large files (>50MB) to verify memory handling
 - Webview debugging available in VS Code's Output panel ("BioViewer" channel)
-- Structure names from CIF files may override custom labels - this is expected Mol* behavior
+- Structure names from CIF files may override custom labels - this is expected MolStudio behavior
 
 ### Extension Debugging
 
@@ -270,7 +271,7 @@ All extension-side logs follow these rules:
 - Check the Output panel channel `BioViewer` for extension-side logs emitted by `outputChannel`.
 - For test debugging, use launch configuration `Extension Tests` (after `npm run compile-tests`).
 
-### Mol* References
+### MolStudio References
 
-- Official Mol* documentation: [https://molstar.org/docs/](https://molstar.org/docs/)
-- For Mol* implementation questions, use the DeepWiki MCP server with `repoName: "molstar/molstar"` via `read_wiki_structure` and `ask_question`
+- Published packages: [`@molstudio/core`](https://www.npmjs.com/package/@molstudio/core), [`@molstudio/react`](https://www.npmjs.com/package/@molstudio/react), [`@molstudio/flashvesper`](https://www.npmjs.com/package/@molstudio/flashvesper)
+- Upstream repository: [shuuul/molstudio](https://github.com/shuuul/molstudio); read its `CHANGELOG.md` and `docs/migration.md` before upgrading. MolStudio 0.8.0 removed the Mol* runtime and requires deploying `molstudio-scene.wasm`.

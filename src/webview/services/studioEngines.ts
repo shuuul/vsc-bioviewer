@@ -30,6 +30,8 @@ async function fetchText(url: string, asset: string): Promise<string> {
  * engine; engines accept a `wasmBytes` promise precisely for hosts like this.
  */
 export interface StudioEngineAssets {
+  /** Scene reactor module for decoding, scene state, and WebGPU/WebGL2 rendering. */
+  wasm: string;
   surfaceEngine: SurfaceEngineAssets;
   metricsEngine: MetricsEngineAssets;
   trajectoryEngine: TrajectoryEngineAssets;
@@ -101,6 +103,7 @@ export async function loadEngineAssets(
     fitToMap: (input, options) => flashVesperBackend.fitToMap!(input, options),
   };
   return {
+    wasm: engines.scene.wasmUrl,
     surfaceEngine: withLazyBytes(engines.surface.wasmUrl, { makeWorker: surfaceWorker.factory }),
     metricsEngine: withLazyBytes(engines.metrics.wasmUrl, { makeWorker: metricsWorker.factory }),
     trajectoryEngine: withLazyBytes(engines.trajectory.wasmUrl, {
@@ -117,15 +120,16 @@ export async function loadEngineAssets(
   };
 }
 
-type WithBytes<T> = T & { wasmBytes: Promise<ArrayBuffer> };
+type WithBytes<T> = T & { wasmUrl: string; wasmBytes: Promise<ArrayBuffer> };
 
 /**
  * `wasmBytes` is a getter so the first access — when the engine actually starts — kicks
- * off the download; constructing the options object itself stays cheap.
+ * off the download; constructing the options object itself stays cheap. The URL stays on the
+ * object because some engine helpers resolve `wasmUrl` before checking `wasmBytes`.
  */
 function withLazyBytes<T extends object>(wasmUrl: string, assets: T): WithBytes<T> {
   const load = lazyWasmBytes(wasmUrl, "wasm engine");
-  return Object.defineProperty(assets, "wasmBytes", {
+  return Object.defineProperty({ ...assets, wasmUrl }, "wasmBytes", {
     enumerable: true,
     get: () => load(),
   }) as WithBytes<T>;

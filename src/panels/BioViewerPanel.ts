@@ -573,29 +573,32 @@ export class BioViewerPanel {
         displayLanguage: vscode.env.language,
         ...(vscode.env.remoteName ? { remoteName: vscode.env.remoteName } : {}),
         engines: {
+          scene: {
+            wasmUrl: asset("assets", "molstudio-scene.wasm"),
+          },
           surface: {
-            wasmUrl: asset("molstudio", "molstudio-wasm-engine.wasm"),
+            wasmUrl: asset("assets", "molstudio-wasm-engine.wasm"),
             workerUrl: asset("webview", "molstudio-worker.js"),
           },
           metrics: {
-            wasmUrl: asset("molstudio", "molstudio-metrics.wasm"),
+            wasmUrl: asset("assets", "molstudio-metrics.wasm"),
             workerUrl: asset("webview", "molstudio-metrics-worker.js"),
           },
           flashVesper: {
-            wasmUrl: asset("molstudio", "molstudio-flashvesper.wasm"),
+            wasmUrl: asset("assets", "molstudio-flashvesper.wasm"),
             workerUrl: asset("webview", "molstudio-flashvesper-worker.js"),
             cpuWorkerUrl: asset("webview", "molstudio-flashvesper-cpu-worker.js"),
           },
           trajectory: {
-            wasmUrl: asset("molstudio", "molstudio-trajectory.wasm"),
+            wasmUrl: asset("assets", "molstudio-trajectory.wasm"),
             workerUrl: asset("webview", "molstudio-trajectory-worker.js"),
           },
           crystallography: {
-            wasmUrl: asset("molstudio", "molstudio-crystallography.wasm"),
+            wasmUrl: asset("assets", "molstudio-crystallography.wasm"),
             workerUrl: asset("webview", "molstudio-crystallography-worker.js"),
           },
           daq: {
-            wasmUrl: asset("molstudio", "molstudio-daq.wasm"),
+            wasmUrl: asset("assets", "molstudio-daq.wasm"),
             cpuWorkerUrl: asset("webview", "molstudio-daq-cpu-worker.js"),
           },
         },

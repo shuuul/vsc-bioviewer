@@ -20,7 +20,6 @@ type Reporter = (message: WebviewToExtensionMessage) => void;
 /** The MolStudio loading surface the viewer queue runs against. */
 export type ViewerBackend = Pick<
   MolStudio,
-  | "plugin"
   | "loadPdb"
   | "loadAlphaFoldDb"
   | "loadEmdb"
@@ -33,6 +32,7 @@ export type ViewerBackend = Pick<
   | "loadVolume"
   | "loadMarkers"
   | "loadPymolSession"
+  | "loadMolViewSpec"
   | "loadTrajectory"
 >;
 
@@ -206,7 +206,7 @@ export class ViewerController {
         );
         return `Loaded ESM Atlas: ${message.accession}`;
       case "loadStructure": {
-        // Every structure format BioViewer opens is text; Mol* would read bytes as BinaryCIF.
+        // Every structure format BioViewer opens is text, so decode it before handing it to MolStudio.
         const data = await this.decodeText(message);
         await this.withContext(`structure ${message.label}`, () =>
           viewer.loadStructure({
@@ -237,6 +237,14 @@ export class ViewerController {
           viewer.loadPymolSession({ data, label: message.label }),
         );
         return `Loaded PyMOL session: ${message.label}`;
+      }
+      case "loadMolViewSpec": {
+        const data =
+          message.format === "mvsj" ? await this.decodeText(message) : await this.decode(message);
+        await this.withContext(`MolViewSpec ${message.label}`, () =>
+          viewer.loadMolViewSpec(data, { label: message.label }),
+        );
+        return `Loaded MolViewSpec: ${message.label}`;
       }
       case "loadTrajectory": {
         const modelData = await this.decodePart(message.model);

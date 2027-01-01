@@ -7,7 +7,12 @@ export type DatabaseCommand =
   | "loadPdbCcd"
   | "loadSmiles"
   | "loadEsmAtlas";
-export type FileLoadCommand = "loadStructure" | "loadVolume" | "loadMarkers" | "loadPymolSession";
+export type FileLoadCommand =
+  | "loadStructure"
+  | "loadVolume"
+  | "loadMarkers"
+  | "loadPymolSession"
+  | "loadMolViewSpec";
 
 export interface FileLoad {
   command: FileLoadCommand;
@@ -107,6 +112,11 @@ export interface EngineAssetConfig {
   cpuWorkerUrl?: string;
 }
 
+/** The scene reactor module every MolStudio viewer loads, served from the extension's dist/. */
+export interface SceneWasmAssetConfig {
+  wasmUrl: string;
+}
+
 /** The assets of the DAQ engine, which runs on WebGPU or a multi-worker WASM SIMD128 CPU pool. */
 export interface DaqEngineAssetConfig {
   /** Webview URI of `molstudio-daq.wasm`. */
@@ -121,6 +131,7 @@ export interface WebviewConfig {
   displayLanguage: string;
   remoteName?: string;
   engines: {
+    scene: SceneWasmAssetConfig;
     surface: EngineAssetConfig;
     metrics: EngineAssetConfig;
     flashVesper: EngineAssetConfig;
@@ -128,6 +139,10 @@ export interface WebviewConfig {
     crystallography: EngineAssetConfig;
     daq: DaqEngineAssetConfig;
   };
+}
+
+function isSceneWasmAssetConfig(value: unknown): value is SceneWasmAssetConfig {
+  return isRecord(value) && typeof value.wasmUrl === "string" && value.wasmUrl.length > 0;
 }
 
 function isEngineAssetConfig(value: unknown): value is EngineAssetConfig {
@@ -159,6 +174,7 @@ export function isWebviewConfig(value: unknown): value is WebviewConfig {
     typeof value.displayLanguage === "string" &&
     (value.remoteName === undefined || typeof value.remoteName === "string") &&
     isRecord(value.engines) &&
+    isSceneWasmAssetConfig(value.engines.scene) &&
     isEngineAssetConfig(value.engines.surface) &&
     isEngineAssetConfig(value.engines.metrics) &&
     isEngineAssetConfig(value.engines.flashVesper) &&
@@ -300,11 +316,15 @@ export function isExtensionToWebviewMessage(value: unknown): value is ExtensionT
     case "loadVolume":
     case "loadMarkers":
     case "loadPymolSession":
+    case "loadMolViewSpec":
       return (
         value.data instanceof Uint8Array &&
         hasString(value, "format") &&
         (value.command !== "loadMarkers" || value.format === "cmm") &&
         (value.command !== "loadPymolSession" || value.format === "pse") &&
+        (value.command !== "loadMolViewSpec" ||
+          value.format === "mvsj" ||
+          value.format === "mvsx") &&
         typeof value.isCompressed === "boolean" &&
         hasString(value, "label") &&
         isLoadTarget(value.target)

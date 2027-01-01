@@ -42,8 +42,9 @@ const copyResourcesPlugin = {
   },
 };
 
-/** The wasm engines the studio viewer fetches; they are copied to dist/molstudio/. */
+/** The wasm engines the studio viewer fetches; they are copied to dist/assets/. */
 const MOLSTUDIO_CORE_WASM_ENGINES = [
+  "molstudio-scene.wasm",
   "molstudio-wasm-engine.wasm",
   "molstudio-metrics.wasm",
   "molstudio-trajectory.wasm",
@@ -71,7 +72,7 @@ const copyMolstudioWasmPlugin = {
         "dist",
         "assets",
       );
-      const destDir = path.join(__dirname, "dist", "molstudio");
+      const destDir = path.join(__dirname, "dist", "assets");
       fs.mkdirSync(destDir, { recursive: true });
       for (const file of MOLSTUDIO_CORE_WASM_ENGINES) {
         fs.copyFileSync(path.join(coreSourceDir, file), path.join(destDir, file));
@@ -80,7 +81,7 @@ const copyMolstudioWasmPlugin = {
         path.join(flashvesperSourceDir, "molstudio-flashvesper.wasm"),
         path.join(destDir, "molstudio-flashvesper.wasm"),
       );
-      console.log("Copied the MolStudio wasm engines to dist/molstudio/");
+      console.log("Copied the MolStudio wasm engines to dist/assets/");
     });
   },
 };
@@ -218,8 +219,15 @@ async function main() {
     outdir: "dist/webview",
     logLevel: "silent",
     plugins: [createProblemMatcherPlugin("webview")],
+    // MolStudio's internal staging helpers resolve the default wasm path against
+    // `import.meta.url`. The IIFE bundle has no module URL, so capture the script URL
+    // at startup; with wasm assets in dist/assets/ the default "../assets/..." resolves.
     define: {
       "process.env.NODE_ENV": production ? '"production"' : '"development"',
+      "import.meta.url": "__molstudioImportMetaUrl",
+    },
+    banner: {
+      js: 'const __molstudioImportMetaUrl = (typeof document !== "undefined" && document.currentScript && document.currentScript.src) || location.href;',
     },
   });
 

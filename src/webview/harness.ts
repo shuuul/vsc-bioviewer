@@ -11,6 +11,7 @@ import { loadEngineAssets } from "./services/studioEngines";
  */
 
 interface HarnessAssetsConfig {
+  scene: { wasmUrl: string };
   surface: { wasmUrl: string; workerUrl: string };
   metrics: { wasmUrl: string; workerUrl: string };
   flashVesper: { wasmUrl: string; workerUrl: string; cpuWorkerUrl: string };
@@ -393,6 +394,22 @@ export async function runHarness(config: HarnessAssetsConfig): Promise<Record<st
     } else {
       checks.animation = { format: "mp4", skipped: "no WebGL context in this test host" };
     }
+
+    // Restoring a converted-volume recipe exercises MolStudio's internal default wasm lookup.
+    const recipe = studio.exportObjectRecipe(mtzIds[0]!);
+    const restoredId = await studio.importObjectRecipe(recipe);
+    checks.recipeRestore = { imported: restoredId.length > 0 };
+
+    // MolViewSpec import replaces the current scene; an empty but valid spec clears it.
+    const molViewSpec = await studio.loadMolViewSpec(
+      JSON.stringify({ root: { kind: "root" }, metadata: { version: "1" } }),
+      { label: "mvs-fixture" },
+    );
+    checks.molViewSpec = {
+      objects: molViewSpec.objectIds.length,
+      warnings: molViewSpec.warnings.length,
+      remainingObjects: studio.getSnapshot().objects.length,
+    };
   } catch (error) {
     result.ok = false;
     result.error = (error as Error).message;

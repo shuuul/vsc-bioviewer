@@ -3,7 +3,7 @@ import type { FileLoadCommand } from "../shared/webviewProtocol";
 interface FileKind {
   group: string;
   command: FileLoadCommand;
-  /** Mol* format per extension. Every extension also opens with a `.gz` suffix. */
+  /** MolStudio format per extension. Every extension also opens with a `.gz` suffix. */
   formats: Record<string, string>;
 }
 
@@ -59,6 +59,11 @@ const FILE_KINDS: FileKind[] = [
     group: "Session Files",
     command: "loadPymolSession",
     formats: { pse: "pse" },
+  },
+  {
+    group: "MolViewSpec Files",
+    command: "loadMolViewSpec",
+    formats: { mvsj: "mvsj", mvsx: "mvsx" },
   },
 ];
 

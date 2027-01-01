@@ -25,6 +25,8 @@ interface HarnessChecks {
     skipped?: string;
   };
   animationZip?: { size: number; hasZipMagic: boolean };
+  molViewSpec?: { objects: number; warnings: number; remainingObjects: number };
+  recipeRestore?: { imported: boolean };
 }
 
 /**
@@ -56,29 +58,30 @@ suite("Studio engines in the webview", () => {
     const asset = (...segments: string[]): string =>
       webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, "dist", ...segments)).toString();
     const engines = {
+      scene: { wasmUrl: asset("assets", "molstudio-scene.wasm") },
       surface: {
-        wasmUrl: asset("molstudio", "molstudio-wasm-engine.wasm"),
+        wasmUrl: asset("assets", "molstudio-wasm-engine.wasm"),
         workerUrl: asset("webview", "molstudio-worker.js"),
       },
       metrics: {
-        wasmUrl: asset("molstudio", "molstudio-metrics.wasm"),
+        wasmUrl: asset("assets", "molstudio-metrics.wasm"),
         workerUrl: asset("webview", "molstudio-metrics-worker.js"),
       },
       flashVesper: {
-        wasmUrl: asset("molstudio", "molstudio-flashvesper.wasm"),
+        wasmUrl: asset("assets", "molstudio-flashvesper.wasm"),
         workerUrl: asset("webview", "molstudio-flashvesper-worker.js"),
         cpuWorkerUrl: asset("webview", "molstudio-flashvesper-cpu-worker.js"),
       },
       trajectory: {
-        wasmUrl: asset("molstudio", "molstudio-trajectory.wasm"),
+        wasmUrl: asset("assets", "molstudio-trajectory.wasm"),
         workerUrl: asset("webview", "molstudio-trajectory-worker.js"),
       },
       crystallography: {
-        wasmUrl: asset("molstudio", "molstudio-crystallography.wasm"),
+        wasmUrl: asset("assets", "molstudio-crystallography.wasm"),
         workerUrl: asset("webview", "molstudio-crystallography-worker.js"),
       },
       daq: {
-        wasmUrl: asset("molstudio", "molstudio-daq.wasm"),
+        wasmUrl: asset("assets", "molstudio-daq.wasm"),
         cpuWorkerUrl: asset("webview", "molstudio-daq-cpu-worker.js"),
       },
     };
@@ -181,6 +184,16 @@ window.bioviewerHarness.run(${JSON.stringify(engines)}).then((result) => {
         (checks.fit?.maxCoordError ?? 99) < 1.0,
         `fit: expected max coordinate error < 1.0 A, got ${JSON.stringify(checks.fit)}`,
       );
+
+      // Restoring an MTZ-derived volume recipe must resolve MolStudio's default scene wasm path.
+      assert.strictEqual(checks.recipeRestore?.imported, true, "recipe restore failed");
+
+      // MolViewSpec import is wired in the real webview and replaces the current scene.
+      assert.deepStrictEqual(checks.molViewSpec, {
+        objects: 0,
+        warnings: 0,
+        remainingObjects: 0,
+      });
 
       // Animation export: exactly one format must succeed. On this host MP4 encoding is
       // expected; a host without WebCodecs must then prove the PNG-ZIP fallback instead,

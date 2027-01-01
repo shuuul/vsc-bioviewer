@@ -160,6 +160,34 @@ suite("BioViewer Load Protocol", () => {
     );
   });
 
+  test("Validates MolViewSpec load messages", () => {
+    const target = { mode: "current" as const };
+    for (const format of ["mvsj", "mvsx"]) {
+      assert.ok(
+        isExtensionToWebviewMessage({
+          command: "loadMolViewSpec",
+          data: new Uint8Array([0x7b]),
+          format,
+          isCompressed: false,
+          label: "scene",
+          target,
+          requestId: `mvs-${format}`,
+        }),
+      );
+    }
+    assert.ok(
+      !isExtensionToWebviewMessage({
+        command: "loadMolViewSpec",
+        data: new Uint8Array([0x7b]),
+        format: "pdb",
+        isCompressed: false,
+        label: "scene",
+        target,
+        requestId: "mvs-invalid",
+      }),
+    );
+  });
+
   test("The webview config requires every engine's assets", () => {
     const engine = {
       wasmUrl: "https://test.invalid/wasm",
@@ -169,6 +197,7 @@ suite("BioViewer Load Protocol", () => {
       settings: { customColors: [], locale: null },
       displayLanguage: "en",
       engines: {
+        scene: { wasmUrl: "https://test.invalid/scene.wasm" },
         surface: { ...engine },
         metrics: { ...engine },
         flashVesper: { ...engine, cpuWorkerUrl: "https://test.invalid/cpu-worker.js" },
@@ -197,6 +226,18 @@ suite("BioViewer Load Protocol", () => {
       !isWebviewConfig({
         ...config,
         engines: { ...config.engines, crystallography: undefined },
+      }),
+    );
+    assert.ok(
+      !isWebviewConfig({
+        ...config,
+        engines: { ...config.engines, scene: undefined },
+      }),
+    );
+    assert.ok(
+      !isWebviewConfig({
+        ...config,
+        engines: { ...config.engines, scene: { wasmUrl: "" } },
       }),
     );
     assert.ok(

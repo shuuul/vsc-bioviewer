@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [0.11.0](https://github.com/shuuul/vsc-bioviewer/compare/v0.10.1...v0.11.0) (2027-01-01)
+
+- feat: update MolStudio to 0.8.0, moving the viewer to its Mol*-free C++20/WASM scene engine rendered with WebGPU or WebGL2; adds GPU-instanced biological assemblies, weighted blended order-independent transparency, direct volume rendering, MolViewSpec v1 import and export, WebGPU compute acceleration, automatic display downsampling of large volumes with full-resolution exports, and faster structure, volume, and trajectory decoding.
+- feat: open MolViewSpec v1 scenes (`.mvsj` JSON and `.mvsx` ZIP archives, including `.gz`) from the Explorer menu, file picker, and folder opens, loading them through `MolStudio.loadMolViewSpec`.
+- fix: restore MolStudio scene and object recipes whose sources are URLs, database entries, or converted MTZ/SFCIF/DSCIF/CIF files by resolving MolStudio's default `molstudio-scene.wasm` path correctly from the bundled webview (`dist/assets/` with the script URL as `import.meta.url`), avoiding an `Invalid URL` failure.
+- chore(deps): bump `@molstudio/core`, `@molstudio/flashvesper`, and `@molstudio/react` to `^0.8.0`, remove the `molstar` dependency, and bundle the new `molstudio-scene.wasm` scene reactor with the viewer's other wasm modules; refresh dev tooling (`commit-and-tag-version` 13.6.1 → 13.6.3, `ovsx` 1.5.0 → 1.5.1, `oxfmt` 0.83.0 → 0.85.0, `oxlint` 1.98.0 → 1.100.0) and override `glob` to 15.0.21 and `minimatch` to 11.0.33, clearing the npm audit findings while keeping `@types/node` on 24.x.
+- test: cover the scene reactor asset in the webview config and engine harness, and verify the bundled wasm and worker assets in the VS Code test host.
+- docs: update README and AGENTS.md for the Mol*-free runtime, the WebGL2/WebGPU requirement, and the current 16 KiB remote gzip threshold.
+
 ## [0.10.1](https://github.com/shuuul/vsc-bioviewer/compare/v0.10.0...v0.10.1) (2026-12-24)
 
 - perf: lower the remote-session gzip threshold from 1 MiB to 16 KiB (level 6) across file opens, trajectory parts, and the workspace file browser (`_readFile`), reducing transfer size for medium and large structures/maps over SSH/WSL.

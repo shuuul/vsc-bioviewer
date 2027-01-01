@@ -56,6 +56,27 @@ suite("BioViewer File Types Test Suite", () => {
     });
   });
 
+  test("Should recognize MolViewSpec scenes and expose their filters", () => {
+    for (const format of ["mvsj", "mvsx"]) {
+      for (const suffix of [`.${format}`, `.${format}.gz`, `.${format.toUpperCase()}.GZ`]) {
+        assert.deepStrictEqual(getFileConfig(`scene${suffix}`), {
+          command: "loadMolViewSpec",
+          format,
+          label: "scene",
+          isCompressed: suffix.toLowerCase().endsWith(".gz"),
+        });
+      }
+    }
+    assert.deepStrictEqual(buildFileFilters()["MolViewSpec Files"], [
+      "mvsj",
+      "mvsj.gz",
+      "mvsx",
+      "mvsx.gz",
+    ]);
+    assert.ok(isSupportedFileName("scene.mvsj"));
+    assert.ok(isSupportedFileName("SCENE.MVSX.GZ"));
+  });
+
   test("Should classify volume and crystallographic data files", () => {
     for (const [extension, format] of [
       ["dsn6", "dsn6"],

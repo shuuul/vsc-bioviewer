@@ -5,7 +5,7 @@
 [![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-yellow.svg)](LICENSE)
 [![Pre-commit: prek](https://img.shields.io/badge/pre--commit-prek-blue)](https://github.com/j178/prek)
 
-A powerful Visual Studio Code extension for visualizing biological structures and electron microscopy maps. Built on [MolStudio](https://www.npmjs.com/package/@molstudio/react) and [Mol*](https://molstar.org/), BioViewer brings advanced molecular visualization directly into your development environment.
+A powerful Visual Studio Code extension for visualizing biological structures and electron microscopy maps. Built on [MolStudio](https://www.npmjs.com/package/@molstudio/react) and its C++20/WASM scene engine, BioViewer brings advanced molecular visualization directly into your development environment.
 
 ![A cryo-EM map with its fitted model in BioViewer](docs/screenshots/em-map.jpeg)
 
@@ -54,6 +54,7 @@ All structures open in one BioViewer panel. MolStudio organizes them in its own 
 | **MD Trajectories**       | `.psf`, `.prmtop`, `.parm7`, `.top`, `.xtc`, `.trr`, `.dcd`, `.nc`, `.nctraj`, `.ncdf`, `.lammpstrj`          |
 | **Marker Models**         | `.cmm`                                                                                                        |
 | **Sessions**              | `.pse` (sandboxed read-only PyMOL sessions)                                                                   |
+| **MolViewSpec**           | `.mvsj`, `.mvsx` (MolViewSpec v1 JSON and self-contained ZIP archives)                                        |
 | **Compressed**            | All above formats with `.gz` compression                                                                      |
 
 ### CMM Marker Models
@@ -78,24 +79,23 @@ BioViewer is optimized for remote SSH scenarios:
 
 - **Bandwidth Efficient**: .gz files stay compressed during transfer
 - **Smart Decompression**: Files decompress in browser, not on server
-- **Compressed Transfer**: Uncompressed files over 1 MB are gzipped on the remote host before they cross the network
+- **Compressed Transfer**: Uncompressed files at or above 16 KiB are gzipped on the remote host before they cross the network
 - **Large File Handling**: Files are passed to the viewer as raw bytes, without base64 re-encoding
 
-Structure and map data is rendered on your local machine — WebGL cannot run on the remote host — so file bytes cross the network once and analysis (validation metrics, FlashVESPER fitting, surface extraction) currently computes locally in the viewer as well. Offloading heavy compute back to the remote host is planned as future work.
+Structure and map data is rendered on your local machine — GPU rendering cannot run on the remote host — so file bytes cross the network once and analysis (validation metrics, FlashVESPER fitting, surface extraction) currently computes locally in the viewer as well. Offloading heavy compute back to the remote host is planned as future work.
 
 ## ⚙️ Requirements
 
 - Visual Studio Code ^1.150.0
-- Modern web browser (for WebGL support)
+- Modern web browser (WebGL2, or WebGPU where available)
 
 ## 🙏 Acknowledgments
 
-This extension was inspired by [molstar/VSCoding-Sequence](https://github.com/molstar/VSCoding-Sequence) and builds upon the powerful [Mol* molecular visualization library](https://github.com/molstar/molstar).
+This extension was inspired by [molstar/VSCoding-Sequence](https://github.com/molstar/VSCoding-Sequence).
 
 **Key Dependencies:**
 
-- **[Mol\*](https://molstar.org/)** (v5.14.0) - The core molecular visualization engine
-- **[MolStudio](https://www.npmjs.com/package/@molstudio/react)** - The viewer interface on top of Mol*
+- **[MolStudio](https://www.npmjs.com/package/@molstudio/react)** - The viewer interface and C++20/WASM molecular visualization engine
 - **[PDBe](https://www.ebi.ac.uk/pdbe/)** & **[RCSB PDB](https://www.rcsb.org/)** - Structural databases
 - **[AlphaFold](https://alphafold.ebi.ac.uk/)** - AI protein structure predictions
 - **[EMDB](https://www.ebi.ac.uk/emdb/)** - Electron Microscopy Data Bank

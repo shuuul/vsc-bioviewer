@@ -22,7 +22,7 @@ suite("Studio surface worker", () => {
     const wasmUri = vscode.Uri.joinPath(
       extensionUri,
       "dist",
-      "molstudio",
+      "assets",
       "molstudio-wasm-engine.wasm",
     );
     assert.ok(fs.existsSync(workerUri.fsPath), `the build is missing ${workerUri.fsPath}`);
@@ -204,8 +204,8 @@ Promise.all([
         `the build is missing dist/webview/${engine.worker}`,
       );
       assert.ok(
-        fs.existsSync(path.join(extensionUri.fsPath, "dist", "molstudio", engine.wasm)),
-        `the build is missing dist/molstudio/${engine.wasm}`,
+        fs.existsSync(path.join(extensionUri.fsPath, "dist", "assets", engine.wasm)),
+        `the build is missing dist/assets/${engine.wasm}`,
       );
     }
 
@@ -226,7 +226,7 @@ Promise.all([
         .asWebviewUri(vscode.Uri.joinPath(extensionUri, "dist", "webview", engine.worker))
         .toString(),
       wasmUrl: webview
-        .asWebviewUri(vscode.Uri.joinPath(extensionUri, "dist", "molstudio", engine.wasm))
+        .asWebviewUri(vscode.Uri.joinPath(extensionUri, "dist", "assets", engine.wasm))
         .toString(),
     }));
     // Keep the CSP in sync with src/webview/bioviewer.html.

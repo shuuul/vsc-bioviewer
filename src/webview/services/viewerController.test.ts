@@ -5,13 +5,19 @@ import { ViewerController, type ViewerBackend } from "./viewerController";
 function makeController() {
   const loadVolume = vi.fn(async () => {});
   const loadPymolSession = vi.fn(async () => ({ objectIds: ["s1"] }));
+  const loadMolViewSpec = vi.fn(async () => ({
+    objectIds: [],
+    labelIds: [],
+    tooltips: [],
+    restoredCamera: false,
+    warnings: [],
+  }));
   const loadXrayDensity = vi.fn(async () => ({}));
   const loadPubChem = vi.fn(async () => "p1");
   const loadPdbCcd = vi.fn(async () => "c1");
   const loadSmiles = vi.fn(async () => "m1");
   const loadEsmAtlas = vi.fn(async () => "e1");
   const backend = {
-    plugin: {},
     loadPdb: vi.fn(async () => {}),
     loadAlphaFoldDb: vi.fn(async () => {}),
     loadEmdb: vi.fn(async () => {}),
@@ -24,6 +30,7 @@ function makeController() {
     loadVolume,
     loadMarkers: vi.fn(async () => {}),
     loadPymolSession,
+    loadMolViewSpec,
   } as unknown as ViewerBackend;
   let resolveResult!: (message: WebviewToExtensionMessage) => void;
   const result = new Promise<WebviewToExtensionMessage>((resolve) => {
@@ -39,6 +46,7 @@ function makeController() {
     result,
     loadVolume,
     loadPymolSession,
+    loadMolViewSpec,
     loadXrayDensity,
     loadPubChem,
     loadPdbCcd,
@@ -101,6 +109,37 @@ describe("ViewerController volume decoding", () => {
     });
     expect(await result).toMatchObject({ command: "loadResult", requestId: "r3", success: true });
     expect(loadPymolSession).toHaveBeenCalledWith({ data: bytes, label: "session" });
+  });
+
+  it("hands MolViewSpec JSON to MolStudio as text", async () => {
+    const { controller, result, loadMolViewSpec } = makeController();
+    controller.enqueue({
+      command: "loadMolViewSpec",
+      data: new TextEncoder().encode('{"root":{}}'),
+      format: "mvsj",
+      isCompressed: false,
+      label: "scene",
+      target: { mode: "current" },
+      requestId: "r5",
+    });
+    expect(await result).toMatchObject({ command: "loadResult", requestId: "r5", success: true });
+    expect(loadMolViewSpec).toHaveBeenCalledWith('{"root":{}}', { label: "scene" });
+  });
+
+  it("hands MolViewSpec archives to MolStudio as bytes", async () => {
+    const { controller, result, loadMolViewSpec } = makeController();
+    const bytes = new Uint8Array([0x50, 0x4b, 0x03, 0x04]);
+    controller.enqueue({
+      command: "loadMolViewSpec",
+      data: bytes,
+      format: "mvsx",
+      isCompressed: false,
+      label: "scene",
+      target: { mode: "current" },
+      requestId: "r6",
+    });
+    expect(await result).toMatchObject({ command: "loadResult", requestId: "r6", success: true });
+    expect(loadMolViewSpec).toHaveBeenCalledWith(bytes, { label: "scene" });
   });
 
   it("routes extended database loaders to MolStudio", async () => {
